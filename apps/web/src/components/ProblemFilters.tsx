@@ -1,3 +1,4 @@
+import type { ChangeEvent, ReactNode } from 'react';
 import { Input, Select, Slider, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
 
@@ -20,10 +21,10 @@ export function ProblemFilters({
   values,
   onChange,
   availableTags = [],
-}: ProblemFiltersProps) {
+}: ProblemFiltersProps): ReactNode {
   const { t } = useTranslation();
 
-  const update = (partial: Partial<ProblemFilterValues>) => {
+  const update = (partial: Partial<ProblemFilterValues>): void => {
     onChange({ ...values, ...partial });
   };
 
@@ -33,8 +34,8 @@ export function ProblemFilters({
         placeholder={t('problems.searchPlaceholder', '搜索题目标题或编号')}
         allowClear
         value={values.keyword}
-        onChange={(e) => update({ keyword: e.target.value })}
-        onSearch={(v) => update({ keyword: v })}
+        onChange={(e: ChangeEvent<HTMLInputElement, HTMLInputElement>): void => update({ keyword: e.target.value })}
+        onSearch={(v: string): void => update({ keyword: v })}
         style={{ maxWidth: 400 }}
       />
       <Space wrap>
@@ -42,7 +43,7 @@ export function ProblemFilters({
           mode="multiple"
           placeholder={t('problems.filterTags', '按标签筛选')}
           value={values.tags}
-          onChange={(tags) => update({ tags })}
+          onChange={(tags: string[]): void => update({ tags })}
           style={{ minWidth: 200, maxWidth: 400 }}
           allowClear
           options={availableTags.map((tag) => ({ label: tag, value: tag }))}
@@ -57,7 +58,7 @@ export function ProblemFilters({
             max={DIFFICULTY_MAX}
             step={100}
             value={values.difficultyRange}
-            onChange={(range) => update({ difficultyRange: range as [number, number] })}
+            onChange={(range: number[]): void => update({ difficultyRange: range as [number, number] })}
           />
         </div>
       </Space>

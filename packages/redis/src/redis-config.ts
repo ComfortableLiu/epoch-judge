@@ -39,10 +39,20 @@ export function ensureRedisUrl(env: NodeJS.ProcessEnv = process.env): string {
   return url;
 }
 
+export interface RedisConnectionOptions {
+  host: string;
+  port: number;
+  password?: string;
+  db: number;
+  connectTimeout: number;
+  enableReadyCheck: boolean;
+  maxRetriesPerRequest: number | null;
+}
+
 export function getRedisConnectionOptions(
   config?: RedisConfig,
   opts?: { bullMq?: boolean },
-) {
+): RedisConnectionOptions {
   const c = config ?? resolveRedisConfig();
   return {
     host: c.host,
@@ -51,6 +61,6 @@ export function getRedisConnectionOptions(
     db: c.db ?? 0,
     connectTimeout: 10_000,
     enableReadyCheck: true,
-    ...(opts?.bullMq ? { maxRetriesPerRequest: null as null } : { maxRetriesPerRequest: 3 }),
+    maxRetriesPerRequest: opts?.bullMq ? null : 3,
   };
 }

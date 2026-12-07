@@ -38,7 +38,28 @@ function createMockModel(): MockModel {
   };
 }
 
-export function createMockPrisma() {
+type MockPrismaClient = {
+  user: MockModel;
+  problem: MockModel;
+  testcase: MockModel;
+  submission: MockModel;
+  submissionTestcaseResult: MockModel;
+  contest: MockModel;
+  contestProblem: MockModel;
+  contestRegistration: MockModel;
+  class: MockModel;
+  classMember: MockModel;
+  homework: MockModel;
+  discussion: MockModel;
+  discussionReply: MockModel;
+  discussionVote: MockModel;
+  announcement: MockModel;
+  $transaction: jest.Mock;
+  $connect: jest.Mock;
+  $disconnect: jest.Mock;
+};
+
+export function createMockPrisma(): { client: MockPrismaClient } {
   return {
     client: {
       user: createMockModel(),
@@ -49,6 +70,13 @@ export function createMockPrisma() {
       contest: createMockModel(),
       contestProblem: createMockModel(),
       contestRegistration: createMockModel(),
+      class: createMockModel(),
+      classMember: createMockModel(),
+      homework: createMockModel(),
+      discussion: createMockModel(),
+      discussionReply: createMockModel(),
+      discussionVote: createMockModel(),
+      announcement: createMockModel(),
       $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>) =>
         fn({
           contest: createMockModel(),

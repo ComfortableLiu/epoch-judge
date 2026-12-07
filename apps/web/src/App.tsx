@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProviders } from './providers/AppProviders';
 import { AppLayout } from './layouts/AppLayout';
@@ -24,7 +25,7 @@ import { AuthGuard } from './components/AuthGuard';
 
 const queryClient = new QueryClient();
 
-export function App() {
+export function App(): ReactNode {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProviders>

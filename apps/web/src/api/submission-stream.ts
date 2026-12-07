@@ -1,3 +1,7 @@
+import type {
+  ApiErrorResponse,
+  SubmissionStreamEvent,
+} from '@epoch-judge/shared';
 import {
   buildAuthHeaders,
   clearSessionAndRedirect,
@@ -7,10 +11,10 @@ import {
 
 /** SSE via fetch so Authorization Bearer can be sent (EventSource cannot). */
 export async function subscribeSubmissionStream(
-  submissionNumber: string | number,
+  submissionNumber: string,
   opts: {
     signal?: AbortSignal;
-    onMessage: (data: string) => void;
+    onMessage: (event: SubmissionStreamEvent) => void;
     onError?: (err: Error) => void;
   },
 ): Promise<void> {
@@ -50,12 +54,11 @@ export async function subscribeSubmissionStream(
     }
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      opts.onError?.(
-        new Error(
-          (err as { message?: string }).message ?? res.statusText ?? 'Stream failed',
-        ),
-      );
+      const err = (await res.json().catch(() => ({}))) as Partial<ApiErrorResponse>;
+      const detail = Array.isArray(err.message)
+        ? err.message.join(', ')
+        : err.message;
+      opts.onError?.(new Error(detail ?? res.statusText ?? 'Stream failed'));
       return;
     }
 
@@ -76,7 +79,10 @@ export async function subscribeSubmissionStream(
           buffer = buffer.slice(sep + 2);
           for (const line of block.split('\n')) {
             if (line.startsWith('data:')) {
-              opts.onMessage(line.slice(5).trimStart());
+              const event = JSON.parse(
+                line.slice(5).trimStart(),
+              ) as SubmissionStreamEvent;
+              opts.onMessage(event);
             }
           }
         }

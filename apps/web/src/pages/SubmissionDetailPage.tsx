@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, type ReactNode } from 'react';
+import { useQuery, type Query } from '@tanstack/react-query';
 import { Card, Descriptions, Result, Spin, Table, Tag, Typography } from 'antd';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { getSubmissionDetail } from '../api/submissions';
+import type { SubmissionDetailResponse, SubmissionTestcaseResultResponse } from '@epoch-judge/shared';
 import { formatEntityId } from '../lib/format-entity-id';
 import { CodeEditor } from '../components/CodeEditor';
 import { useBreadcrumbLabel } from '../contexts/BreadcrumbContext';
@@ -17,25 +18,7 @@ import {
   submissionStatusColor,
 } from '../lib/submission-status-ui';
 
-type SubmissionDetail = {
-  number: number;
-  status: string;
-  score: number | null;
-  maxTimeMs: number;
-  maxMemoryKb: number;
-  judgeMode: string;
-  language: string;
-  isOwn: boolean;
-  sourceCode?: string;
-  problem: { number: number; title: string };
-  testcaseResults: {
-    verdict: string;
-    timeMs: number | null;
-    memoryKb: number | null;
-    message: string | null;
-    testcase: { ordinal: number; isSample: boolean };
-  }[];
-};
+type SubmissionDetail = SubmissionDetailResponse;
 
 function verdictLabel(verdict: string): string {
   const map: Record<string, string> = {
@@ -59,7 +42,7 @@ function TestcaseResultTable({
   results: SubmissionDetail['testcaseResults'];
   judgeMode: string;
   t: (key: string, opts?: Record<string, unknown>) => string;
-}) {
+}): ReactNode | null {
   const displayResults = useMemo(() => {
     if (judgeMode === 'ACM') {
       const firstFail = results.find((r) => r.verdict !== 'ACCEPTED');
@@ -77,7 +60,7 @@ function TestcaseResultTable({
       </Typography.Title>
       <Table
         dataSource={displayResults}
-        rowKey={(_, i) => String(i)}
+        rowKey={(_: SubmissionTestcaseResultResponse, i: number | undefined): string => String(i)}
         pagination={false}
         size="small"
         columns={[
@@ -85,7 +68,7 @@ function TestcaseResultTable({
             title: t('submissions.testcaseNumber'),
             key: 'ordinal',
             width: 120,
-            render: (_: unknown, record: (typeof displayResults)[number]) => (
+            render: (_: unknown, record: (typeof displayResults)[number]): ReactNode => (
               <>
                 #{record.testcase.ordinal}
                 {record.testcase.isSample && (
@@ -100,7 +83,7 @@ function TestcaseResultTable({
             title: t('submissions.testcaseVerdict'),
             dataIndex: 'verdict',
             width: 100,
-            render: (verdict: string) => (
+            render: (verdict: string): ReactNode => (
               <Tag color={submissionStatusColor(verdict)}>{verdictLabel(verdict)}</Tag>
             ),
           },
@@ -108,19 +91,19 @@ function TestcaseResultTable({
             title: t('submissions.testcaseTime'),
             dataIndex: 'timeMs',
             width: 120,
-            render: (ms: number | null) => (ms != null ? `${ms} ms` : '—'),
+            render: (ms: number | null): string => (ms != null ? `${ms} ms` : '—'),
           },
           {
             title: t('submissions.testcaseMemory'),
             dataIndex: 'memoryKb',
             width: 120,
-            render: (kb: number | null) => formatMemoryKiB(kb ?? 0),
+            render: (kb: number | null): string => formatMemoryKiB(kb ?? 0),
           },
           {
             title: t('submissions.testcaseMessage'),
             dataIndex: 'message',
             ellipsis: true,
-            render: (msg: string | null) => msg || '—',
+            render: (msg: string | null): string => msg || '—',
           },
         ]}
       />
@@ -136,7 +119,7 @@ function RuntimeStats({
   maxTimeMs: number;
   maxMemoryKb: number;
   t: (key: string, opts?: Record<string, unknown>) => string;
-}) {
+}): ReactNode {
   return (
     <Descriptions size="small" column={1} style={{ marginTop: 12 }}>
       <Descriptions.Item label={t('submissions.maxTime')}>
@@ -149,16 +132,16 @@ function RuntimeStats({
   );
 }
 
-export function SubmissionDetailPage() {
+export function SubmissionDetailPage(): ReactNode {
   const { number } = useParams();
   const { t } = useTranslation();
 
   const { data, isPending } = useQuery({
     queryKey: ['submission', number],
-    queryFn: () => api<SubmissionDetail>(`/submissions/${number}`),
+    queryFn: (): Promise<SubmissionDetailResponse> => getSubmissionDetail(number!),
     enabled: Boolean(number),
-    refetchInterval: (q) =>
-      q.state.data && !isSubmissionTerminal(q.state.data.status) ? 1500 : false,
+    refetchInterval: (q: Query<SubmissionDetailResponse, Error, SubmissionDetailResponse, (string | undefined)[]>): number | undefined =>
+      q.state.data && !isSubmissionTerminal(q.state.data.status) ? 1500 : undefined,
     refetchIntervalInBackground: true,
   });
 

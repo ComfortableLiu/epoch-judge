@@ -11,3 +11,5 @@ data/
 *.log
 coverage
 .DS_Store
+.claude
+.superpowers

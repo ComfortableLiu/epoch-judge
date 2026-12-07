@@ -1,21 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Descriptions, Form, Input, Tabs, Typography } from 'antd';
-import { useEffect } from 'react';
+import type { RuleObject, RuleRender } from 'antd/es/form';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { appMessage } from '../lib/app-message';
-import { api } from '../api/client';
+import { changePassword as changePasswordRequest, getProfile, updateProfile as updateProfileRequest } from '../api/users';
+import type { OkResponse, UserProfileResponse } from '@epoch-judge/shared';
 import { ProfileStatsPanel } from './ProfileStatsPanel';
 
 const DISPLAY_NAME_MAX = 64;
 
-type Profile = {
-  username: string;
-  email: string | null;
-  displayName: string | null;
-  role: string;
-};
+type Profile = UserProfileResponse;
 
-function ProfileSettingsTab() {
+function ProfileSettingsTab(): ReactNode {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [profileForm] = Form.useForm<{ displayName: string }>();
@@ -27,7 +24,7 @@ function ProfileSettingsTab() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['profile'],
-    queryFn: () => api<Profile>('/users/me'),
+    queryFn: getProfile,
   });
 
   useEffect(() => {
@@ -36,36 +33,25 @@ function ProfileSettingsTab() {
   }, [data, profileForm]);
 
   const updateProfile = useMutation({
-    mutationFn: (values: { displayName: string }) =>
-      api<Profile>('/users/me', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          displayName: values.displayName.trim(),
-        }),
-      }),
-    onSuccess: (profile) => {
+    mutationFn: (values: { displayName: string }): Promise<UserProfileResponse> =>
+      updateProfileRequest({ displayName: values.displayName.trim() }),
+    onSuccess: (profile: UserProfileResponse): void => {
       appMessage.success(t('profile.profileUpdated'));
       profileForm.setFieldsValue({ displayName: profile.displayName ?? '' });
       void qc.invalidateQueries({ queryKey: ['profile'] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const changePassword = useMutation({
-    mutationFn: (values: { currentPassword: string; newPassword: string }) =>
-      api('/users/me/password', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          currentPassword: values.currentPassword,
-          newPassword: values.newPassword,
-        }),
-      }),
-    onSuccess: () => {
+    mutationFn: (values: { currentPassword: string; newPassword: string }): Promise<OkResponse> =>
+      changePasswordRequest(values),
+    onSuccess: (): void => {
       appMessage.success(t('profile.passwordUpdated'));
       passwordForm.resetFields();
       void qc.invalidateQueries({ queryKey: ['profile'] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   return (
@@ -86,7 +72,7 @@ function ProfileSettingsTab() {
         form={profileForm}
         layout="vertical"
         style={{ maxWidth: 400, marginBottom: 32 }}
-        onFinish={(v) => updateProfile.mutate(v)}
+        onFinish={(v: { displayName: string }): void => updateProfile.mutate(v)}
       >
         <Form.Item
           name="displayName"
@@ -106,7 +92,7 @@ function ProfileSettingsTab() {
         form={passwordForm}
         layout="vertical"
         style={{ maxWidth: 400 }}
-        onFinish={(v) =>
+        onFinish={(v: { currentPassword: string; newPassword: string; confirm: string }): void =>
           changePassword.mutate({
             currentPassword: v.currentPassword,
             newPassword: v.newPassword,
@@ -136,8 +122,8 @@ function ProfileSettingsTab() {
           dependencies={['newPassword']}
           rules={[
             { required: true, message: t('profile.confirmPasswordRequired') },
-            ({ getFieldValue }) => ({
-              validator(_, value) {
+            ({ getFieldValue }: Parameters<RuleRender>[0]): RuleObject => ({
+              validator(_: RuleObject, value: string): Promise<void> {
                 if (!value || getFieldValue('newPassword') === value) {
                   return Promise.resolve();
                 }
@@ -156,7 +142,7 @@ function ProfileSettingsTab() {
   );
 }
 
-export function ProfilePage() {
+export function ProfilePage(): ReactNode {
   const { t } = useTranslation();
 
   return (

@@ -5,6 +5,7 @@ import {
   useMemo,
   useState,
   type PropsWithChildren,
+  type ReactNode,
 } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -28,7 +29,7 @@ function resolve(mode: ThemeMode): 'light' | 'dark' {
   return mode;
 }
 
-function applyDocumentTheme(resolved: 'light' | 'dark') {
+function applyDocumentTheme(resolved: 'light' | 'dark'): void {
   document.documentElement.dataset.theme = resolved;
 }
 
@@ -40,7 +41,7 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function ThemeProvider({ children }: PropsWithChildren) {
+export function ThemeProvider({ children }: PropsWithChildren): ReactNode {
   const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
   const [resolved, setResolved] = useState<'light' | 'dark'>(() => {
     const initial = resolve(readStoredMode());
@@ -57,16 +58,16 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     if (mode !== 'system') return;
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
+    const onChange = (): void => {
       const r = resolve('system');
       setResolved(r);
       applyDocumentTheme(r);
     };
     mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    return (): void => mq.removeEventListener('change', onChange);
   }, [mode]);
 
-  const setMode = (next: ThemeMode) => {
+  const setMode = (next: ThemeMode): void => {
     localStorage.setItem(KEY, next);
     setModeState(next);
     const r = resolve(next);

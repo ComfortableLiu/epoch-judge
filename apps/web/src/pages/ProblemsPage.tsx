@@ -4,22 +4,16 @@ import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useEffect, type ReactNode, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { listProblems } from '../api/problems';
+import type { ProblemListItemResponse, ProblemPassStatus } from '@epoch-judge/shared';
 import { formatEntityId } from '../lib/format-entity-id';
 import { ProblemListSkeleton } from '../components/skeleton';
 import { ProblemFilters, type ProblemFilterValues } from '../components/ProblemFilters';
 import { RecommendationSection } from '../components/recommendations/RecommendationSection';
 
-type PassStatus = 'PASSED' | 'FAILED' | 'NONE' | null;
+type PassStatus = ProblemPassStatus;
 
-interface ProblemRow {
-  id: string;
-  number: number;
-  title: string;
-  difficulty: number;
-  tags: string[];
-  passStatus: PassStatus;
-}
+type ProblemRow = ProblemListItemResponse;
 
 function passStatusTag(
   status: PassStatus,
@@ -57,7 +51,7 @@ function filtersToParams(filters: ProblemFilterValues): URLSearchParams {
   return params;
 }
 
-export function ProblemsPage() {
+export function ProblemsPage(): ReactNode {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState<ProblemFilterValues>(() => parseFiltersFromParams(searchParams));
@@ -76,7 +70,7 @@ export function ProblemsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['problems', queryParams],
-    queryFn: () => api<ProblemRow[]>(`/problems?${queryParams}`),
+    queryFn: (): Promise<ProblemListItemResponse[]> => listProblems(`?${queryParams}`),
     placeholderData: keepPreviousData,
   });
 
@@ -108,14 +102,14 @@ export function ProblemsPage() {
         dataIndex: 'number',
         key: 'number',
         width: 72,
-        render: (n: number) => (
+        render: (n: number): ReactNode => (
           <Link to={`/problems/${n}`}>{formatEntityId(n)}</Link>
         ),
       },
       {
         title: t('problems.colTitle'),
         key: 'title',
-        render: (_, row) => (
+        render: (_: unknown, row: ProblemListItemResponse): ReactNode => (
           <Link to={`/problems/${row.number}`}>{row.title}</Link>
         ),
       },
@@ -123,7 +117,7 @@ export function ProblemsPage() {
         title: t('problems.colTags'),
         key: 'tags',
         width: 200,
-        render: (_, row) => (
+        render: (_: unknown, row: ProblemListItemResponse): ReactNode => (
           <span>
             {(row.tags ?? []).map((tag) => (
               <Tag key={tag}>{tag}</Tag>
@@ -136,14 +130,14 @@ export function ProblemsPage() {
         dataIndex: 'passStatus',
         key: 'passStatus',
         width: 120,
-        render: (status: PassStatus) => passStatusTag(status, t),
+        render: (status: PassStatus): ReactNode => passStatusTag(status, t),
       },
       {
         title: t('problems.colDifficulty'),
         dataIndex: 'difficulty',
         key: 'difficulty',
         width: 88,
-        render: (d: number) => <Tag>{d}</Tag>,
+        render: (d: number): ReactNode => <Tag>{d}</Tag>,
       },
     ],
     [t],

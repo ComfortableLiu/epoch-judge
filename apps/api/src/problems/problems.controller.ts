@@ -26,10 +26,21 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@epoch-judge/db';
+import type {
+  CreateProblemResponse,
+  OkResponse,
+  ProblemDetailResponse,
+  ProblemListItemResponse,
+  ProblemMutationResponse,
+  SubmitContextResponse,
+  TestcaseDetailResponse,
+  TestcaseSummaryResponse,
+} from '@epoch-judge/shared';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/optional-jwt-auth.guard';
 import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
+import { OkResponseDto } from '../common/api-responses.dto';
 import {
   CreateProblemDto,
   CreateTestcaseDto,
@@ -38,6 +49,15 @@ import {
 } from './problems.dto';
 import { ProblemsService } from './problems.service';
 import { parseProblemZip } from './problem-zip.util';
+import {
+  CreateProblemResponseDto,
+  ProblemDetailResponseDto,
+  ProblemListItemResponseDto,
+  ProblemMutationResponseDto,
+  SubmitContextResponseDto,
+  TestcaseDetailResponseDto,
+  TestcaseSummaryResponseDto,
+} from './problems-responses.dto';
 
 @ApiTags('problems')
 @Controller('problems')
@@ -55,7 +75,7 @@ export class ProblemsController {
   @ApiQuery({ name: 'tags', required: false, description: 'Comma-separated tag filter' })
   @ApiQuery({ name: 'difficultyMin', required: false, description: 'Minimum difficulty' })
   @ApiQuery({ name: 'difficultyMax', required: false, description: 'Maximum difficulty' })
-  @ApiResponse({ status: 200, description: 'List of problems' })
+  @ApiResponse({ status: 200, description: 'List of problems', type: [ProblemListItemResponseDto] })
   list(
     @Query('all') all?: string,
     @Query('keyword') keyword?: string,
@@ -63,7 +83,7 @@ export class ProblemsController {
     @Query('difficultyMin') difficultyMin?: string,
     @Query('difficultyMax') difficultyMax?: string,
     @Req() req?: { user?: { id: string; role: Role } },
-  ) {
+  ): Promise<ProblemListItemResponse[]> {
     const isStaff =
       req?.user?.role === Role.ADMIN || req?.user?.role === Role.PROBLEM_EDITOR;
     return this.problems.list(
@@ -89,13 +109,13 @@ export class ProblemsController {
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
-  @ApiResponse({ status: 201, description: 'Problems imported successfully' })
+  @ApiResponse({ status: 201, description: 'Problems imported successfully', type: ProblemMutationResponseDto })
   @ApiResponse({ status: 400, description: 'Invalid ZIP format' })
   @ApiResponse({ status: 403, description: 'Insufficient permissions' })
   async importZip(
     @UploadedFile() file: Express.Multer.File,
     @Req() req: { user: { id: string } },
-  ) {
+  ): Promise<ProblemMutationResponse> {
     if (!file?.buffer) throw new Error('No file');
     const manifest = parseProblemZip(file.buffer);
     return this.problems.importFromManifest(manifest, req.user.id);
@@ -114,7 +134,7 @@ export class ProblemsController {
   async exportZip(
     @Param('id') problemId: string,
     @Query('testdata') testdata?: string,
-  ) {
+  ): Promise<StreamableFile> {
     const includeTestdata = testdata !== 'false' && testdata !== '0';
     const { buffer, filename } = await this.problems.exportZip(
       problemId,
@@ -132,9 +152,9 @@ export class ProblemsController {
   @Get(':id/testcases')
   @ApiOperation({ summary: 'List testcases for a problem' })
   @ApiParam({ name: 'id', description: 'Problem ID' })
-  @ApiResponse({ status: 200, description: 'List of testcases' })
+  @ApiResponse({ status: 200, description: 'List of testcases', type: [TestcaseSummaryResponseDto] })
   @ApiResponse({ status: 403, description: 'Insufficient permissions' })
-  listTestcases(@Param('id') problemId: string) {
+  listTestcases(@Param('id') problemId: string): Promise<TestcaseSummaryResponse[]> {
     return this.problems.listTestcases(problemId);
   }
 
@@ -145,12 +165,12 @@ export class ProblemsController {
   @ApiOperation({ summary: 'Get testcase detail' })
   @ApiParam({ name: 'id', description: 'Problem ID' })
   @ApiParam({ name: 'testcaseId', description: 'Testcase ID' })
-  @ApiResponse({ status: 200, description: 'Testcase detail including input/output' })
+  @ApiResponse({ status: 200, description: 'Testcase detail including input/output', type: TestcaseDetailResponseDto })
   @ApiResponse({ status: 404, description: 'Testcase not found' })
   getTestcase(
     @Param('id') problemId: string,
     @Param('testcaseId') testcaseId: string,
-  ) {
+  ): Promise<TestcaseDetailResponse> {
     return this.problems.getTestcaseDetail(problemId, testcaseId);
   }
 
@@ -161,13 +181,13 @@ export class ProblemsController {
   @ApiOperation({ summary: 'Create a testcase' })
   @ApiParam({ name: 'id', description: 'Problem ID' })
   @ApiBody({ type: CreateTestcaseDto })
-  @ApiResponse({ status: 201, description: 'Testcase created' })
+  @ApiResponse({ status: 201, description: 'Testcase created', type: TestcaseSummaryResponseDto })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 403, description: 'Insufficient permissions' })
   createTestcase(
     @Param('id') problemId: string,
     @Body() dto: CreateTestcaseDto,
-  ) {
+  ): Promise<TestcaseSummaryResponse> {
     return this.problems.createTestcase(problemId, dto);
   }
 
@@ -179,13 +199,13 @@ export class ProblemsController {
   @ApiParam({ name: 'id', description: 'Problem ID' })
   @ApiParam({ name: 'testcaseId', description: 'Testcase ID' })
   @ApiBody({ type: UpdateTestcaseDto })
-  @ApiResponse({ status: 200, description: 'Testcase updated' })
+  @ApiResponse({ status: 200, description: 'Testcase updated', type: TestcaseSummaryResponseDto })
   @ApiResponse({ status: 404, description: 'Testcase not found' })
   updateTestcase(
     @Param('id') problemId: string,
     @Param('testcaseId') testcaseId: string,
     @Body() dto: UpdateTestcaseDto,
-  ) {
+  ): Promise<TestcaseSummaryResponse> {
     return this.problems.updateTestcase(problemId, testcaseId, dto);
   }
 
@@ -196,12 +216,12 @@ export class ProblemsController {
   @ApiOperation({ summary: 'Delete a testcase' })
   @ApiParam({ name: 'id', description: 'Problem ID' })
   @ApiParam({ name: 'testcaseId', description: 'Testcase ID' })
-  @ApiResponse({ status: 200, description: 'Testcase deleted' })
+  @ApiResponse({ status: 200, description: 'Testcase deleted', type: OkResponseDto })
   @ApiResponse({ status: 404, description: 'Testcase not found' })
   deleteTestcase(
     @Param('id') problemId: string,
     @Param('testcaseId') testcaseId: string,
-  ) {
+  ): Promise<OkResponse> {
     return this.problems.deleteTestcase(problemId, testcaseId);
   }
 
@@ -211,13 +231,13 @@ export class ProblemsController {
   @Post()
   @ApiOperation({ summary: 'Create a new problem' })
   @ApiBody({ type: CreateProblemDto })
-  @ApiResponse({ status: 201, description: 'Problem created' })
+  @ApiResponse({ status: 201, description: 'Problem created', type: CreateProblemResponseDto })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 403, description: 'Insufficient permissions' })
   create(
     @Body() dto: CreateProblemDto,
     @Req() req: { user: { id: string } },
-  ) {
+  ): Promise<CreateProblemResponse> {
     return this.problems.create(dto, req.user.id);
   }
 
@@ -228,9 +248,12 @@ export class ProblemsController {
   @ApiOperation({ summary: 'Update a problem' })
   @ApiParam({ name: 'id', description: 'Problem ID' })
   @ApiBody({ type: UpdateProblemDto })
-  @ApiResponse({ status: 200, description: 'Problem updated' })
+  @ApiResponse({ status: 200, description: 'Problem updated', type: ProblemMutationResponseDto })
   @ApiResponse({ status: 404, description: 'Problem not found' })
-  update(@Param('id') id: string, @Body() dto: UpdateProblemDto) {
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateProblemDto,
+  ): Promise<ProblemMutationResponse> {
     return this.problems.update(id, dto);
   }
 
@@ -243,13 +266,13 @@ export class ProblemsController {
   })
   @ApiParam({ name: 'number', description: 'Problem number' })
   @ApiQuery({ name: 'contestId', required: false, description: 'Contest ID for contest-scoped access' })
-  @ApiResponse({ status: 200, description: 'Submission context' })
+  @ApiResponse({ status: 200, description: 'Submission context', type: SubmitContextResponseDto })
   @ApiResponse({ status: 404, description: 'Problem not found' })
   submitContext(
     @Param('number') number: string,
     @Query('contestId') contestId: string | undefined,
     @Req() req: { user: { id: string; role: Role } },
-  ) {
+  ): Promise<SubmitContextResponse> {
     return this.problems.getSubmitContext(
       number,
       { id: req.user.id, role: req.user.role },
@@ -270,7 +293,7 @@ export class ProblemsController {
     @Param('path') assetPath: string,
     @Query('contestId') contestRef: string | undefined,
     @Req() req: { user?: { id: string; role: Role } },
-  ) {
+  ): Promise<StreamableFile> {
     const user = req.user
       ? { id: req.user.id, role: req.user.role }
       : undefined;
@@ -292,13 +315,13 @@ export class ProblemsController {
   })
   @ApiParam({ name: 'number', description: 'Problem number' })
   @ApiQuery({ name: 'contestId', required: false, description: 'Contest ID for contest-scoped access' })
-  @ApiResponse({ status: 200, description: 'Problem detail' })
+  @ApiResponse({ status: 200, description: 'Problem detail', type: ProblemDetailResponseDto })
   @ApiResponse({ status: 404, description: 'Problem not found' })
   async detail(
     @Param('number') number: string,
     @Query('contestId') contestRef: string | undefined,
     @Req() req: { user?: { id: string; role: Role } },
-  ) {
+  ): Promise<ProblemDetailResponse> {
     const user = req.user
       ? { id: req.user.id, role: req.user.role }
       : undefined;

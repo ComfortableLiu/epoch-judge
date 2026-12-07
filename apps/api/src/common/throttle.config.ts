@@ -12,14 +12,17 @@ export const THROTTLE_SUBMISSION_LIMIT_DEFAULT = 10;
 /**
  * 从 ConfigService 读取限流相关环境变量，供 ThrottlerModule.forRootAsync 使用。
  */
-export function createThrottleConfig(config: ConfigService) {
+export function createThrottleConfig(config: ConfigService): {
+  throttlers: { name: string; ttl: number; limit: number; }[];
+  skipIf: () => boolean;
+} {
   const enabled = config.get<string>('THROTTLE_ENABLED', 'true') !== 'false';
   const ttl = Number(config.get<string>('THROTTLE_TTL', String(THROTTLE_TTL_DEFAULT))) * 1000;
   const limit = Number(config.get<string>('THROTTLE_LIMIT', String(THROTTLE_LIMIT_DEFAULT)));
 
   return {
     throttlers: [{ name: 'default', ttl, limit }],
-    skipIf: () => !enabled,
+    skipIf: (): boolean => !enabled,
   };
 }
 
@@ -31,9 +34,9 @@ export function createThrottleConfig(config: ConfigService) {
  */
 export const AUTH_THROTTLE = {
   default: {
-    ttl: async () =>
+    ttl: async (): Promise<number> =>
       Number(process.env.THROTTLE_TTL ?? THROTTLE_TTL_DEFAULT) * 1000,
-    limit: async () =>
+    limit: async (): Promise<number> =>
       Number(process.env.THROTTLE_AUTH_LIMIT ?? THROTTLE_AUTH_LIMIT_DEFAULT),
   },
 };
@@ -43,9 +46,9 @@ export const AUTH_THROTTLE = {
  */
 export const SUBMISSION_THROTTLE = {
   default: {
-    ttl: async () =>
+    ttl: async (): Promise<number> =>
       Number(process.env.THROTTLE_TTL ?? THROTTLE_TTL_DEFAULT) * 1000,
-    limit: async () =>
+    limit: async (): Promise<number> =>
       Number(
         process.env.THROTTLE_SUBMISSION_LIMIT ??
           THROTTLE_SUBMISSION_LIMIT_DEFAULT,

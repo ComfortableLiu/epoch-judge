@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TableSkeleton } from './TableSkeleton';
 
-export function SubmissionListSkeleton() {
+export function SubmissionListSkeleton(): ReactNode {
   const { t } = useTranslation();
   return (
     <TableSkeleton

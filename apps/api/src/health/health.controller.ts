@@ -1,7 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import type { HealthResponse } from '@epoch-judge/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { HealthResponseDto } from './health-responses.dto';
 
 @ApiTags('health')
 @Controller('health')
@@ -12,7 +14,8 @@ export class HealthController {
   ) {}
 
   @Get()
-  async check() {
+  @ApiOkResponse({ type: HealthResponseDto })
+  async check(): Promise<HealthResponse> {
     let database: 'up' | 'down' = 'down';
     let redis: 'up' | 'down' = 'down';
 

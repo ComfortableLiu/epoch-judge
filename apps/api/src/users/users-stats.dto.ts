@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SubmissionStatus } from '@epoch-judge/db';
+import type {
+  SolvedProblemResponse,
+  SolvedProblemsPageResponse,
+  UserContestStatsResponse,
+  UserStatsResponse,
+  UserStatsSummaryResponse,
+} from '@epoch-judge/shared';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
@@ -20,47 +27,47 @@ export class SolvedProblemsQueryDto {
   pageSize?: number = 20;
 }
 
-export class UserStatsSummaryDto {
-  @ApiProperty()
+export class UserStatsSummaryDto implements UserStatsSummaryResponse {
+  @ApiProperty({ type: Number })
   totalSubmissions!: number;
 
-  @ApiProperty({ description: 'Distinct problems with at least one AC' })
+  @ApiProperty({ type: Number, description: 'Distinct problems with at least one AC' })
   solvedCount!: number;
 
-  @ApiProperty({ description: 'Distinct problems with at least one terminal submission' })
+  @ApiProperty({ type: Number, description: 'Distinct problems with at least one terminal submission' })
   attemptedCount!: number;
 
-  @ApiProperty({ description: 'solvedCount / attemptedCount × 100, 0 if no attempts' })
+  @ApiProperty({ type: Number, description: 'solvedCount / attemptedCount × 100, 0 if no attempts' })
   passRatePercent!: number;
 }
 
-export class UserContestStatsItemDto {
-  @ApiProperty()
+export class UserContestStatsItemDto implements UserContestStatsResponse {
+  @ApiProperty({ type: String })
   contestId!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   number!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   title!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   startAt!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   endAt!: string;
 
-  @ApiProperty({ enum: ['upcoming', 'running', 'ended'] })
+  @ApiProperty({ type: String, enum: ['upcoming', 'running', 'ended'] })
   status!: 'upcoming' | 'running' | 'ended';
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   submissionCount!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   acceptedProblemCount!: number;
 }
 
-export class UserStatsResponseDto {
+export class UserStatsResponseDto implements UserStatsResponse {
   @ApiProperty({ type: UserStatsSummaryDto })
   summary!: UserStatsSummaryDto;
 
@@ -74,33 +81,33 @@ export class UserStatsResponseDto {
   contests!: UserContestStatsItemDto[];
 }
 
-export class SolvedProblemItemDto {
-  @ApiProperty()
+export class SolvedProblemItemDto implements SolvedProblemResponse {
+  @ApiProperty({ type: String })
   problemId!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   number!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   title!: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: String })
   firstAcceptedAt!: string;
 
-  @ApiPropertyOptional({ nullable: true, description: 'Contest number if AC was in a contest' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Contest number if AC was in a contest' })
   contestNumber!: number | null;
 }
 
-export class SolvedProblemsPageDto {
+export class SolvedProblemsPageDto implements SolvedProblemsPageResponse {
   @ApiProperty({ type: [SolvedProblemItemDto] })
   items!: SolvedProblemItemDto[];
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   total!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   page!: number;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number })
   pageSize!: number;
 }

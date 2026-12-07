@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Card } from 'antd';
 import { Pie } from '@ant-design/charts';
 
@@ -21,7 +22,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
   KOTLIN: 'Kotlin',
 };
 
-export function LanguagePieChart({ data }: LanguagePieChartProps) {
+export function LanguagePieChart({ data }: LanguagePieChartProps): ReactNode {
   const chartData = data.map((d) => ({
     language: LANGUAGE_LABELS[d.language] ?? d.language,
     count: d.count,
@@ -34,13 +35,13 @@ export function LanguagePieChart({ data }: LanguagePieChartProps) {
     radius: 0.8,
     innerRadius: 0.5,
     label: {
-      text: (d: { language: string }) => d.language,
+      text: (d: { language: string }): string => d.language,
       style: { fontSize: 12 },
     },
     legend: { color: { position: 'bottom' as const } },
     tooltip: {
-      title: (language: string) => language,
-      formatter: (datum: { language: string; count: number }) => ({
+      title: (language: string): string => language,
+      formatter: (datum: { language: string; count: number }): { name: string; value: string } => ({
         name: datum.language,
         value: `${datum.count} 次`,
       }),

@@ -5,6 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Role } from '@epoch-judge/db';
+import type {
+  ClassMemberResponse,
+  ClassResponse,
+  ClassSummaryResponse,
+  JoinClassResponse,
+  OkResponse,
+} from '@epoch-judge/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClassDto } from './classes.dto';
 import * as crypto from 'crypto';
@@ -23,9 +30,12 @@ function generateInvitationCode(): string {
 export class ClassesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateClassDto, teacherId: string) {
+  async create(
+    dto: CreateClassDto,
+    teacherId: string,
+  ): Promise<ClassResponse> {
     const invitationCode = generateInvitationCode();
-    return this.prisma.client.class.create({
+    const cls = await this.prisma.client.class.create({
       data: {
         name: dto.name,
         description: dto.description ?? '',
@@ -33,9 +43,21 @@ export class ClassesService {
         invitationCode,
       },
     });
+    return {
+      id: cls.id,
+      name: cls.name,
+      description: cls.description,
+      teacherId: cls.teacherId,
+      invitationCode: cls.invitationCode,
+      createdAt: cls.createdAt.toISOString(),
+      updatedAt: cls.updatedAt.toISOString(),
+    };
   }
 
-  async joinByCode(invitationCode: string, userId: string) {
+  async joinByCode(
+    invitationCode: string,
+    userId: string,
+  ): Promise<JoinClassResponse> {
     const cls = await this.prisma.client.class.findUnique({
       where: { invitationCode },
     });
@@ -59,7 +81,7 @@ export class ClassesService {
     return { classId: cls.id, name: cls.name };
   }
 
-  async getMembers(classId: string) {
+  async getMembers(classId: string): Promise<ClassMemberResponse[]> {
     const cls = await this.prisma.client.class.findUnique({
       where: { id: classId },
     });
@@ -79,11 +101,16 @@ export class ClassesService {
       userId: m.user.id,
       username: m.user.username,
       displayName: m.user.displayName,
-      joinedAt: m.joinedAt,
+      joinedAt: m.joinedAt.toISOString(),
     }));
   }
 
-  async removeMember(classId: string, userId: string, operatorId: string, operatorRole: Role) {
+  async removeMember(
+    classId: string,
+    userId: string,
+    operatorId: string,
+    operatorRole: Role,
+  ): Promise<OkResponse> {
     const cls = await this.prisma.client.class.findUnique({
       where: { id: classId },
     });
@@ -105,17 +132,18 @@ export class ClassesService {
     return { ok: true };
   }
 
-  async listByTeacher(teacherId: string) {
-    return this.prisma.client.class.findMany({
+  async listByTeacher(teacherId: string): Promise<ClassSummaryResponse[]> {
+    const classes = await this.prisma.client.class.findMany({
       where: { teacherId },
       orderBy: { createdAt: 'desc' },
       include: {
         _count: { select: { members: true, homeworks: true } },
       },
     });
+    return classes.map((cls) => this.toClassSummary(cls));
   }
 
-  async listByStudent(userId: string) {
+  async listByStudent(userId: string): Promise<ClassSummaryResponse[]> {
     const memberships = await this.prisma.client.classMember.findMany({
       where: { userId },
       include: {
@@ -127,10 +155,29 @@ export class ClassesService {
       },
       orderBy: { joinedAt: 'desc' },
     });
-    return memberships.map((m) => ({
-      ...m.class,
-      memberCount: m.class._count.members,
-      homeworkCount: m.class._count.homeworks,
-    }));
+    return memberships.map((m) => this.toClassSummary(m.class));
+  }
+
+  private toClassSummary(cls: {
+    id: string;
+    name: string;
+    description: string;
+    teacherId: string;
+    invitationCode: string;
+    createdAt: Date;
+    updatedAt: Date;
+    _count: { members: number; homeworks: number };
+  }): ClassSummaryResponse {
+    return {
+      id: cls.id,
+      name: cls.name,
+      description: cls.description,
+      teacherId: cls.teacherId,
+      invitationCode: cls.invitationCode,
+      createdAt: cls.createdAt.toISOString(),
+      updatedAt: cls.updatedAt.toISOString(),
+      memberCount: cls._count.members,
+      homeworkCount: cls._count.homeworks,
+    };
   }
 }

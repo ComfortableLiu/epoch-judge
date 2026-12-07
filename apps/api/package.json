@@ -10,7 +10,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
-    "export:openapi": "ts-node -r tsconfig-paths/register src/export-openapi.ts"
+    "export:openapi": "nest build && node dist/export-openapi.js"
   },
   "dependencies": {
     "@epoch-judge/db": "workspace:*",

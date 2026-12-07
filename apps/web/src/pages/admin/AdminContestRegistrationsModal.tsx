@@ -1,26 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal, Select, Switch, Table, Typography } from 'antd';
 import { appMessage } from '../../lib/app-message';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { addContestRegistration, listContestRegistrations, updateContestRegistration } from '../../api/contests';
+import { listUsers } from '../../api/users';
+import type { AdminUserResponse, ContestRegistrationListItemResponse, ContestRegistrationResponse } from '@epoch-judge/shared';
 
-type RegistrationRow = {
-  userId: string;
-  username: string;
-  displayNameSnapshot: string;
-  displayName: string;
-  isStarTeam: boolean;
-  passwordVerified: boolean;
-  createdAt: string;
-  currentDisplayName: string | null;
-};
+type RegistrationRow = ContestRegistrationListItemResponse;
 
-type UserOption = {
-  id: string;
-  username: string;
-  displayName: string | null;
-};
+type UserOption = AdminUserResponse;
 
 type Props = {
   contestId: string;
@@ -34,50 +23,44 @@ export function AdminContestRegistrationsModal({
   contestTitle,
   open,
   onClose,
-}: Props) {
+}: Props): ReactNode {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [addUserId, setAddUserId] = useState<string | null>(null);
 
   const registrations = useQuery({
     queryKey: ['admin-contest-registrations', contestId],
-    queryFn: () =>
-      api<RegistrationRow[]>(`/admin/contests/${contestId}/registrations`),
+    queryFn: (): Promise<ContestRegistrationListItemResponse[]> =>
+      listContestRegistrations(contestId),
     enabled: open && Boolean(contestId),
   });
 
   const users = useQuery({
     queryKey: ['admin-users'],
-    queryFn: () => api<UserOption[]>('/users'),
+    queryFn: listUsers,
     enabled: open,
   });
 
   const registeredIds = new Set((registrations.data ?? []).map((r) => r.userId));
 
   const toggleStar = useMutation({
-    mutationFn: ({ userId, isStarTeam }: { userId: string; isStarTeam: boolean }) =>
-      api(`/admin/contests/${contestId}/registrations/${userId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isStarTeam }),
-      }),
-    onSuccess: () => {
+    mutationFn: ({ userId, isStarTeam }: { userId: string; isStarTeam: boolean }): Promise<ContestRegistrationResponse> =>
+      updateContestRegistration(contestId, userId, isStarTeam),
+    onSuccess: (): void => {
       void qc.invalidateQueries({ queryKey: ['admin-contest-registrations', contestId] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const addRegistration = useMutation({
-    mutationFn: (userId: string) =>
-      api(`/admin/contests/${contestId}/registrations`, {
-        method: 'POST',
-        body: JSON.stringify({ userId, isStarTeam: false }),
-      }),
-    onSuccess: () => {
+    mutationFn: (userId: string): Promise<ContestRegistrationResponse> =>
+      addContestRegistration(contestId, userId),
+    onSuccess: (): void => {
       appMessage.success(t('admin.contests.registrationAdded'));
       setAddUserId(null);
       void qc.invalidateQueries({ queryKey: ['admin-contest-registrations', contestId] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   return (
@@ -113,7 +96,9 @@ export function AdminContestRegistrationsModal({
           type="primary"
           disabled={!addUserId}
           loading={addRegistration.isPending}
-          onClick={() => addUserId && addRegistration.mutate(addUserId)}
+          onClick={(): void => {
+            if (addUserId) addRegistration.mutate(addUserId);
+          }}
         >
           {t('common.add')}
         </Button>
@@ -130,7 +115,7 @@ export function AdminContestRegistrationsModal({
           {
             title: t('admin.contests.colDisplayName'),
             dataIndex: 'displayName',
-            render: (v, row) => (
+            render: (v: string, row: ContestRegistrationListItemResponse): ReactNode => (
               <>
                 {v}
                 {row.currentDisplayName &&
@@ -146,11 +131,11 @@ export function AdminContestRegistrationsModal({
             title: t('admin.contests.colStarTeam'),
             dataIndex: 'isStarTeam',
             width: 100,
-            render: (v: boolean, row) => (
+            render: (v: boolean, row: ContestRegistrationListItemResponse): ReactNode => (
               <Switch
                 checked={v}
                 loading={toggleStar.isPending}
-                onChange={(checked) =>
+                onChange={(checked: boolean): void =>
                   toggleStar.mutate({ userId: row.userId, isStarTeam: checked })
                 }
               />
@@ -160,7 +145,7 @@ export function AdminContestRegistrationsModal({
             title: t('admin.contests.colRegisteredAt'),
             dataIndex: 'createdAt',
             width: 168,
-            render: (v: string) => new Date(v).toLocaleString(),
+            render: (v: string): string => new Date(v).toLocaleString(),
           },
         ]}
       />

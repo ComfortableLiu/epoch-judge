@@ -10,18 +10,12 @@ import {
   Switch,
   Table,
 } from 'antd';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { appMessage } from '../../lib/app-message';
-import { api } from '../../api/client';
+import { createTestcase, deleteTestcase, getTestcase, listTestcases, updateTestcase } from '../../api/problems';
+import type { OkResponse, TestcaseSummaryResponse } from '@epoch-judge/shared';
 
-export type TestcaseRow = {
-  id: string;
-  ordinal: number;
-  score: number;
-  isSample: boolean;
-  inputSize: number;
-  outputSize: number;
-};
+export type TestcaseRow = TestcaseSummaryResponse;
 
 type TestcaseFormValues = {
   ordinal?: number;
@@ -36,7 +30,7 @@ type Props = {
   enabled: boolean;
 };
 
-export function AdminProblemTestcases({ problemId, enabled }: Props) {
+export function AdminProblemTestcases({ problemId, enabled }: Props): ReactNode {
   const qc = useQueryClient();
   const [tcForm] = Form.useForm<TestcaseFormValues>();
   const [tcOpen, setTcOpen] = useState(false);
@@ -45,16 +39,16 @@ export function AdminProblemTestcases({ problemId, enabled }: Props) {
 
   const testcases = useQuery({
     queryKey: ['admin-testcases', problemId],
-    queryFn: () => api<TestcaseRow[]>(`/problems/${problemId}/testcases`),
+    queryFn: (): Promise<TestcaseSummaryResponse[]> => listTestcases(problemId),
     enabled: enabled && Boolean(problemId),
   });
 
-  const invalidate = () => {
+  const invalidate = (): void => {
     void qc.invalidateQueries({ queryKey: ['admin-testcases', problemId] });
   };
 
   const saveTc = useMutation({
-    mutationFn: (values: TestcaseFormValues) => {
+    mutationFn: (values: TestcaseFormValues): Promise<TestcaseSummaryResponse> => {
       const body = {
         input: values.input,
         output: values.output,
@@ -63,51 +57,43 @@ export function AdminProblemTestcases({ problemId, enabled }: Props) {
         ...(values.ordinal !== undefined ? { ordinal: values.ordinal } : {}),
       };
       if (editingTc) {
-        return api(`/problems/${problemId}/testcases/${editingTc.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify(body),
-        });
+        return updateTestcase(problemId, editingTc.id, body);
       }
-      return api(`/problems/${problemId}/testcases`, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
+      return createTestcase(problemId, body);
     },
-    onSuccess: () => {
+    onSuccess: (): void => {
       appMessage.success(editingTc ? '测例已更新' : '测例已添加');
       setTcOpen(false);
       setEditingTc(null);
       tcForm.resetFields();
       invalidate();
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const deleteTc = useMutation({
-    mutationFn: (testcaseId: string) =>
-      api(`/problems/${problemId}/testcases/${testcaseId}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    mutationFn: (testcaseId: string): Promise<OkResponse> =>
+      deleteTestcase(problemId, testcaseId),
+    onSuccess: (): void => {
       appMessage.success('测例已删除');
       invalidate();
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
-  const openCreate = () => {
+  const openCreate = (): void => {
     setEditingTc(null);
     tcForm.resetFields();
     tcForm.setFieldsValue({ score: 10, isSample: false, input: '', output: '' });
     setTcOpen(true);
   };
 
-  const openEditTc = async (row: TestcaseRow) => {
+  const openEditTc = async (row: TestcaseRow): Promise<void> => {
     setEditingTc(row);
     setLoadingTc(true);
     setTcOpen(true);
     try {
-      const detail = await api<TestcaseFormValues & { id: string }>(
-        `/problems/${problemId}/testcases/${row.id}`,
-      );
+      const detail = await getTestcase(problemId, row.id);
       tcForm.setFieldsValue({
         ordinal: detail.ordinal,
         score: detail.score,
@@ -142,7 +128,7 @@ export function AdminProblemTestcases({ problemId, enabled }: Props) {
             title: '样例',
             dataIndex: 'isSample',
             width: 72,
-            render: (v: boolean) => (v ? '是' : '否'),
+            render: (v: boolean): '是' | '否' => (v ? '是' : '否'),
           },
           { title: '输入(B)', dataIndex: 'inputSize', width: 88 },
           { title: '输出(B)', dataIndex: 'outputSize', width: 88 },
@@ -150,14 +136,14 @@ export function AdminProblemTestcases({ problemId, enabled }: Props) {
             title: '操作',
             key: 'actions',
             width: 140,
-            render: (_, row) => (
+            render: (_: unknown, row: TestcaseSummaryResponse): ReactNode => (
               <Space>
-                <Button type="link" size="small" onClick={() => void openEditTc(row)}>
+                <Button type="link" size="small" onClick={(): undefined => void openEditTc(row)}>
                   编辑
                 </Button>
                 <Popconfirm
                   title="确定删除该测例？"
-                  onConfirm={() => deleteTc.mutate(row.id)}
+                  onConfirm={(): void => deleteTc.mutate(row.id)}
                 >
                   <Button type="link" size="small" danger>
                     删除
@@ -173,18 +159,18 @@ export function AdminProblemTestcases({ problemId, enabled }: Props) {
         title={editingTc ? `编辑测例 #${editingTc.ordinal}` : '添加测例'}
         open={tcOpen}
         width={640}
-        onCancel={() => {
+        onCancel={(): void => {
           setTcOpen(false);
           setEditingTc(null);
         }}
-        onOk={() => tcForm.submit()}
+        onOk={(): void => tcForm.submit()}
         confirmLoading={saveTc.isPending || loadingTc}
         destroyOnClose
       >
         <Form
           form={tcForm}
           layout="vertical"
-          onFinish={(v) => saveTc.mutate(v)}
+          onFinish={(v: TestcaseFormValues): void => saveTc.mutate(v)}
         >
           <Space wrap>
             <Form.Item name="ordinal" label="序号">

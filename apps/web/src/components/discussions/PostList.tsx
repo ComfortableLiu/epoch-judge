@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Avatar, List, Tag, Typography, Space, Pagination } from 'antd';
 import { MessageOutlined, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
@@ -24,14 +25,14 @@ type Props = {
   onPageChange: (page: number) => void;
 };
 
-export function PostList({ discussions, total, page, limit, onPageChange }: Props) {
+export function PostList({ discussions, total, page, limit, onPageChange }: Props): ReactNode {
   const { t } = useTranslation();
 
   return (
     <>
       <List
         dataSource={discussions}
-        renderItem={(item) => (
+        renderItem={(item: Discussion): ReactNode => (
           <List.Item
             key={item.id}
             actions={[

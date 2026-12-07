@@ -3,6 +3,7 @@ import { SubmissionStatus } from '@epoch-judge/db';
 import { RedisKeys } from '@epoch-judge/redis';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import type { RecommendedProblemResponse } from '@epoch-judge/shared';
 
 interface UserAbilityProfile {
   masteredTags: Map<string, number>; // tag -> count of accepted submissions
@@ -12,14 +13,7 @@ interface UserAbilityProfile {
   totalAccepted: number;
 }
 
-export interface RecommendedProblem {
-  id: string;
-  number: number;
-  title: string;
-  difficulty: number;
-  tags: string[];
-  reason: string; // why this problem was recommended
-}
+export type RecommendedProblem = RecommendedProblemResponse;
 
 const CACHE_TTL_SECONDS = 3600; // 1 hour
 const MIN_SUBMISSIONS_FOR_PROFILE = 10;
@@ -33,7 +27,7 @@ export class RecommendationsService {
     private readonly redis: RedisService,
   ) {}
 
-  async getRecommendations(userId: string, limit = 10): Promise<RecommendedProblem[]> {
+  async getRecommendations(userId: string, limit: number = 10): Promise<RecommendedProblem[]> {
     // Check cache first
     const cached = await this.getCachedRecommendations(userId);
     if (cached) {

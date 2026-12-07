@@ -1,20 +1,15 @@
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, List, Tag, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { getRecommendations } from '../../api/recommendations';
+import type { RecommendedProblemResponse } from '@epoch-judge/shared';
 import { formatEntityId } from '../../lib/format-entity-id';
 
 const { Text } = Typography;
 
-interface RecommendedProblem {
-  id: string;
-  number: number;
-  title: string;
-  difficulty: number;
-  tags: string[];
-  reason: string;
-}
+type RecommendedProblem = RecommendedProblemResponse;
 
 interface RecommendationSectionProps {
   /** Max number of recommendations to show */
@@ -23,12 +18,12 @@ interface RecommendationSectionProps {
   style?: React.CSSProperties;
 }
 
-export function RecommendationSection({ limit = 10, style }: RecommendationSectionProps) {
+export function RecommendationSection({ limit = 10, style }: RecommendationSectionProps): ReactNode | null {
   const { t } = useTranslation();
 
   const { data, isLoading } = useQuery({
     queryKey: ['recommendations', limit],
-    queryFn: () => api<RecommendedProblem[]>(`/recommendations?limit=${limit}`),
+    queryFn: (): Promise<RecommendedProblemResponse[]> => getRecommendations(limit),
     // Don't retry on 401 — user may just not be logged in
     retry: false,
     // Don't refetch on window focus to avoid stale flicker
@@ -48,7 +43,7 @@ export function RecommendationSection({ limit = 10, style }: RecommendationSecti
     >
       <List
         dataSource={data ?? []}
-        renderItem={(item) => (
+        renderItem={(item: RecommendedProblemResponse): ReactNode => (
           <List.Item
             key={item.id}
             style={{ padding: '8px 0' }}

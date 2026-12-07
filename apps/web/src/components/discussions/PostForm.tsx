@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Card, Form, Input, Radio, Space, message } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { createDiscussion } from '../../api/discussions';
+import type { DiscussionResponse, DiscussionTypeValue } from '@epoch-judge/shared';
 
 type Props = {
   problemNumber: number;
@@ -10,19 +11,15 @@ type Props = {
   onCancel: () => void;
 };
 
-export function PostForm({ problemNumber, onSuccess, onCancel }: Props) {
+export function PostForm({ problemNumber, onSuccess, onCancel }: Props): ReactNode {
   const { t } = useTranslation();
   const [form] = Form.useForm();
   const [preview, setPreview] = useState(false);
 
   const createMutation = useMutation({
-    mutationFn: (values: { type: string; title: string; content: string }) =>
-      api(`/discussions/problems/${problemNumber}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      }),
-    onSuccess: () => {
+    mutationFn: (values: { type: DiscussionTypeValue; title: string; content: string }): Promise<DiscussionResponse> =>
+      createDiscussion(problemNumber, values),
+    onSuccess: (): void => {
       message.success(t('discussions.createSuccess'));
       onSuccess();
     },
@@ -33,7 +30,7 @@ export function PostForm({ problemNumber, onSuccess, onCancel }: Props) {
       <Form
         form={form}
         layout="vertical"
-        onFinish={(values) => createMutation.mutate(values)}
+        onFinish={(values: { type: DiscussionTypeValue; title: string; content: string }): void => createMutation.mutate(values)}
         initialValues={{ type: 'QUESTION' }}
       >
         <Form.Item

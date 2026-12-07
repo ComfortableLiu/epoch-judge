@@ -13,26 +13,24 @@ import {
   Tag,
   Progress,
 } from 'antd';
+import type { MessageType } from 'antd/es/message/interface';
 import type { ColumnsType } from 'antd/es/table';
-import dayjs from 'dayjs';
-import { useMemo, useState } from 'react';
+import dayjs, { type Dayjs } from 'dayjs';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, decodeTokenPayload, getToken } from '../api/client';
+import { decodeTokenPayload, getToken } from '../api/client';
+import { getMyClasses } from '../api/classes';
+import { createHomework, listHomework } from '../api/homework';
+import { listProblems } from '../api/problems';
+import type {
+  HomeworkCreateResponse,
+  HomeworkListItemResponse,
+  MyClassesResponse,
+  ProblemListItemResponse,
+} from '@epoch-judge/shared';
 
-interface HomeworkRow {
-  id: string;
-  title: string;
-  description: string;
-  deadline: string;
-  createdAt: string;
-  className: string;
-  classId: string;
-  problemCount?: number;
-  totalProblems?: number;
-  completedProblems?: number;
-  problems?: { id: string; number: number; title: string; completed?: boolean }[];
-}
+type HomeworkRow = HomeworkListItemResponse;
 
 interface ClassOption {
   id: string;
@@ -45,12 +43,9 @@ interface ProblemOption {
   title: string;
 }
 
-interface MyClassesResponse {
-  taught: ClassOption[];
-  joined: ClassOption[];
-}
 
-export function HomeworkListPage() {
+
+export function HomeworkListPage(): ReactNode {
   const { t } = useTranslation();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -65,32 +60,32 @@ export function HomeworkListPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['homework', classIdFilter],
-    queryFn: () => api<HomeworkRow[]>(`/homework${classIdFilter ? `?classId=${classIdFilter}` : ''}`),
+    queryFn: (): Promise<HomeworkListItemResponse[]> => listHomework(classIdFilter),
     placeholderData: keepPreviousData,
   });
 
   const { data: classesData } = useQuery({
     queryKey: ['classes', 'my'],
-    queryFn: () => api<MyClassesResponse>('/classes/my'),
+    queryFn: getMyClasses,
     enabled: isTeacher,
   });
 
   const { data: problemsData } = useQuery({
     queryKey: ['problems', 'list'],
-    queryFn: () => api<ProblemOption[]>('/problems'),
+    queryFn: (): Promise<ProblemListItemResponse[]> => listProblems(),
     enabled: createOpen,
   });
 
   const createMut = useMutation({
-    mutationFn: (values: { classId: string; title: string; description?: string; deadline: string; problemIds: string[] }) =>
-      api('/homework', { method: 'POST', body: JSON.stringify(values), headers: { 'Content-Type': 'application/json' } }),
-    onSuccess: () => {
+    mutationFn: (values: { classId: string; title: string; description?: string; deadline: string; problemIds: string[] }): Promise<HomeworkCreateResponse> =>
+      createHomework(values),
+    onSuccess: (): void => {
       message.success(t('homework.createSuccess'));
       setCreateOpen(false);
       createForm.resetFields();
       qc.invalidateQueries({ queryKey: ['homework'] });
     },
-    onError: (e: Error) => message.error(e.message),
+    onError: (e: Error): MessageType => message.error(e.message),
   });
 
   const columns: ColumnsType<HomeworkRow> = useMemo(
@@ -102,7 +97,7 @@ export function HomeworkListPage() {
         dataIndex: 'deadline',
         key: 'deadline',
         width: 180,
-        render: (v: string) => {
+        render: (v: string): ReactNode => {
           const isOverdue = new Date(v) < new Date();
           return (
             <span style={isOverdue ? { color: '#ff4d4f' } : undefined}>
@@ -126,8 +121,8 @@ export function HomeworkListPage() {
               title: t('homework.colProgress'),
               key: 'progress',
               width: 160,
-              render: (_: unknown, row: HomeworkRow) => {
-                const total = row.totalProblems ?? row.problemCount ?? 0;
+              render: (_: unknown, row: HomeworkRow): ReactNode => {
+                const total = row.problemCount;
                 const done = row.completedProblems ?? 0;
                 const pct = total > 0 ? Math.round((done / total) * 100) : 0;
                 return (
@@ -143,9 +138,9 @@ export function HomeworkListPage() {
         title: t('classes.colActions'),
         key: 'actions',
         width: 100,
-        render: (_, row) =>
+        render: (_: unknown, row: HomeworkRow): ReactNode | null =>
           isTeacher ? (
-            <Button size="small" onClick={() => nav(`/homework/${row.id}/stats`)}>
+            <Button size="small" onClick={(): void => { nav(`/homework/${row.id}/stats`); }}>
               {t('homework.viewStats')}
             </Button>
           ) : null,
@@ -160,7 +155,7 @@ export function HomeworkListPage() {
         title={t('homework.title')}
         extra={
           isTeacher && (
-            <Button type="primary" onClick={() => setCreateOpen(true)}>
+            <Button type="primary" onClick={(): void => setCreateOpen(true)}>
               {t('homework.create')}
             </Button>
           )
@@ -179,15 +174,15 @@ export function HomeworkListPage() {
       <Modal
         title={t('homework.createTitle')}
         open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        onOk={() => createForm.submit()}
+        onCancel={(): void => setCreateOpen(false)}
+        onOk={(): void => createForm.submit()}
         confirmLoading={createMut.isPending}
         width={640}
       >
         <Form
           form={createForm}
           layout="vertical"
-          onFinish={(v) =>
+          onFinish={(v: { classId: string; title: string; description?: string; deadline: Dayjs; problemIds: string[] }): void =>
             createMut.mutate({
               ...v,
               deadline: v.deadline.toISOString(),

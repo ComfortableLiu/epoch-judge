@@ -1,12 +1,12 @@
 import { Breadcrumb } from 'antd';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { useBreadcrumbContext } from '../contexts/BreadcrumbContext';
 import { buildBreadcrumbItems } from '../lib/build-breadcrumb-items';
-import * as styles from './AppBreadcrumb.module.scss';
+import styles from './AppBreadcrumb.module.scss';
 
-export function AppBreadcrumb() {
+export function AppBreadcrumb(): ReactNode | null {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const { dynamicTitle } = useBreadcrumbContext();

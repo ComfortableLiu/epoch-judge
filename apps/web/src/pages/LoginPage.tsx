@@ -1,11 +1,12 @@
 import { Button, Card, Form, Input } from 'antd';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { appMessage } from '../lib/app-message';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, consumeAuthRedirectMessage, setToken } from '../api/client';
+import { consumeAuthRedirectMessage, setToken } from '../api/client';
+import { login, type LoginRequest } from '../api/auth';
 
-export function LoginPage() {
+export function LoginPage(): ReactNode {
   const { t } = useTranslation();
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
@@ -20,12 +21,9 @@ export function LoginPage() {
     <Card title={t('nav.login')} style={{ maxWidth: 400, margin: '0 auto' }}>
       <Form
         layout="vertical"
-        onFinish={async (v) => {
+        onFinish={async (values: LoginRequest): Promise<void> => {
           try {
-            const res = await api<{ accessToken: string }>('/auth/login', {
-              method: 'POST',
-              body: JSON.stringify(v),
-            });
+            const res = await login(values);
             setToken(res.accessToken);
             appMessage.success(t('auth.loginSuccess'));
             const target =

@@ -69,7 +69,7 @@ function makeViolation(
 function buildAliasMap(sourceFile: ts.SourceFile): Map<string, string> {
   const aliases = new Map<string, string>();
 
-  function visit(node: ts.Node) {
+  function visit(node: ts.Node): void {
     // const x = require('module')
     if (ts.isVariableStatement(node)) {
       for (const decl of node.declarationList.declarations) {
@@ -124,7 +124,7 @@ export function astScan(source: string): ScanViolation[] {
 
   const aliases = buildAliasMap(sourceFile);
 
-  function visit(node: ts.Node) {
+  function visit(node: ts.Node): void {
     // 1. Restricted module imports: require('fs') or import ... from 'fs'
     if (
       ts.isCallExpression(node) &&

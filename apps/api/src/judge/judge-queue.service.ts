@@ -23,13 +23,13 @@ export class JudgeQueueService implements OnModuleInit {
     this.logger.log(`Judge queue ready name=${queueName} prefix=${prefix}`);
   }
 
-  onModuleInit() {
+  onModuleInit(): void {
     // Poll queue depth every 10 seconds
     setInterval(() => this.refreshQueueDepth(), 10_000);
     this.refreshQueueDepth();
   }
 
-  private async refreshQueueDepth() {
+  private async refreshQueueDepth(): Promise<void> {
     try {
       const counts = await this.queue.getJobCounts('waiting', 'delayed');
       this.metrics.judgeQueueDepth.set(counts.waiting + counts.delayed);
@@ -38,7 +38,7 @@ export class JudgeQueueService implements OnModuleInit {
     }
   }
 
-  async enqueue(task: JudgeTaskPayload, jobId?: string) {
+  async enqueue(task: JudgeTaskPayload, jobId?: string): Promise<void> {
     const id = jobId ?? task.submissionId;
     const existing = await this.queue.getJob(id);
     if (existing) {

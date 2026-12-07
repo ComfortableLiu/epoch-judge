@@ -211,7 +211,7 @@ describe('ContestsService', () => {
         score?: number;
         createdAt: Date;
       }>;
-    }) {
+    }): void {
       const contest = {
         id: 'c1',
         number: 1,
@@ -436,5 +436,247 @@ describe('ContestsService', () => {
         expect(alice?.score).toBe(100); // best score
       });
     });
+  });
+});
+
+
+describe('ContestsService response contracts', () => {
+  let service: ContestsService;
+  let mockPrisma: any;
+
+  beforeEach(async () => {
+    const { module, mockPrisma: mp } = await createTestModule({
+      providers: [
+        ContestsService,
+        {
+          provide: ProblemAccessService,
+          useValue: { canView: jest.fn().mockResolvedValue(true) },
+        },
+      ],
+    });
+    service = module.get(ContestsService);
+    mockPrisma = mp;
+  });
+
+  it('uses one contest detail shape whether access is denied or granted', async () => {
+    const contest = {
+      id: 'c1',
+      number: 1,
+      title: 'Contest',
+      description: 'Secret description',
+      visibility: 'PRIVATE',
+      judgeMode: 'OI',
+      startAt: new Date('2026-12-01T00:00:00.000Z'),
+      endAt: new Date('2026-12-02T00:00:00.000Z'),
+      freezeAt: new Date('2026-12-01T12:00:00.000Z'),
+      accessPassword: 'hash',
+      createdById: 'owner',
+      problems: [],
+    };
+    mockPrisma.client.contest.findUnique.mockResolvedValue(contest);
+    const access = jest.spyOn(service, 'hasContestEntryAccess');
+
+    access.mockResolvedValueOnce(false);
+    const denied = await service.getDetailByNumber('1', undefined);
+    access.mockResolvedValueOnce(true);
+    const granted = await service.getDetailByNumber('1', {
+      id: 'u1',
+      role: 'USER',
+    });
+
+    const expectedKeys = [
+      'accessDeniedReason',
+      'accessGranted',
+      'canSubmit',
+      'description',
+      'endAt',
+      'freezeAt',
+      'id',
+      'judgeMode',
+      'number',
+      'previewMode',
+      'problems',
+      'requiresPassword',
+      'startAt',
+      'status',
+      'title',
+      'visibility',
+    ];
+    expect(Object.keys(denied).sort()).toEqual(expectedKeys);
+    expect(Object.keys(granted).sort()).toEqual(expectedKeys);
+    expect(denied).toMatchObject({
+      visibility: 'PRIVATE',
+      description: '',
+      freezeAt: null,
+      problems: [],
+    });
+    expect(granted.description).toBe('Secret description');
+  });
+});
+
+
+describe('ContestsService registration response contract', () => {
+  it('maps empty and normal updates to the same wire DTO', async () => {
+    const { module, mockPrisma } = await createTestModule({
+      providers: [
+        ContestsService,
+        {
+          provide: ProblemAccessService,
+          useValue: { canView: jest.fn() },
+        },
+      ],
+    });
+    const service = module.get(ContestsService);
+    const registration = {
+      id: 'r1',
+      contestId: 'c1',
+      userId: 'u1',
+      passwordVerified: true,
+      displayNameSnapshot: 'User',
+      isStarTeam: false,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    };
+    mockPrisma.client.contestRegistration.findUnique.mockResolvedValue(
+      registration,
+    );
+    mockPrisma.client.contestRegistration.update
+      .mockResolvedValueOnce(registration)
+      .mockResolvedValueOnce({
+        ...registration,
+        isStarTeam: true,
+      });
+
+    const empty = await service.updateRegistrationAdmin('c1', 'u1', undefined);
+    const updated = await service.updateRegistrationAdmin('c1', 'u1', true);
+
+    expect(empty).toEqual({
+      ...registration,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    expect(updated).toEqual({
+      ...registration,
+      isStarTeam: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+  });
+});
+
+
+describe('ContestsService scoreboard wire contract', () => {
+  it('always includes score, solved and penalty as nullable fields', async () => {
+    const { module, mockPrisma } = await createTestModule({
+      providers: [
+        ContestsService,
+        { provide: ProblemAccessService, useValue: {} },
+      ],
+    });
+    const service = module.get(ContestsService);
+    jest.spyOn(service, 'resolveContestId').mockResolvedValue('c1');
+    jest.spyOn(service, 'assertContestViewAccess').mockResolvedValue();
+    mockPrisma.client.contest.findUnique.mockResolvedValue({
+      id: 'c1',
+      judgeMode: 'OI',
+      startAt: new Date('2026-01-01T00:00:00.000Z'),
+      endAt: new Date('2026-01-02T00:00:00.000Z'),
+      freezeAt: null,
+    });
+    mockPrisma.client.contestRegistration.findMany.mockResolvedValue([
+      { userId: 'u1', displayNameSnapshot: 'User', isStarTeam: false },
+    ]);
+    mockPrisma.client.submission.findMany.mockResolvedValue([
+      {
+        id: 's1',
+        userId: 'u1',
+        problemId: 'p1',
+        status: 'ACCEPTED',
+        score: 80,
+        createdAt: new Date('2026-01-01T01:00:00.000Z'),
+        user: { username: 'user', displayName: null },
+      },
+    ]);
+
+    const result = await service.scoreboard('1', undefined, 'zh-CN');
+
+    expect(result).toEqual([
+      {
+        userId: 'u1',
+        displayName: 'User',
+        isStarTeam: false,
+        rank: 1,
+        score: 80,
+        solved: null,
+        penalty: null,
+      },
+    ]);
+  });
+});
+
+
+describe('ContestsService remaining wire contracts', () => {
+  it('serializes admin list dates without exposing accessPassword', async () => {
+    const { module, mockPrisma } = await createTestModule({
+      providers: [ContestsService, { provide: ProblemAccessService, useValue: {} }],
+    });
+    mockPrisma.client.contest.findMany.mockResolvedValue([
+      {
+        id: 'c1',
+        number: 1,
+        title: 'Contest',
+        visibility: 'PRIVATE',
+        judgeMode: 'OI',
+        startAt: new Date('2026-01-01T00:00:00.000Z'),
+        endAt: new Date('2026-01-02T00:00:00.000Z'),
+        freezeAt: null,
+        accessPassword: 'hash',
+        createdAt: new Date('2025-12-01T00:00:00.000Z'),
+        _count: { problems: 1, registrations: 2, submissions: 3 },
+      },
+    ]);
+    const service = module.get(ContestsService);
+
+    const result = await service.listAdmin();
+
+    expect(result[0]).toEqual({
+      id: 'c1',
+      number: 1,
+      title: 'Contest',
+      visibility: 'PRIVATE',
+      judgeMode: 'OI',
+      startAt: '2026-01-01T00:00:00.000Z',
+      endAt: '2026-01-02T00:00:00.000Z',
+      freezeAt: null,
+      createdAt: '2025-12-01T00:00:00.000Z',
+      requiresPassword: true,
+      _count: { problems: 1, registrations: 2, submissions: 3 },
+    });
+  });
+
+  it('serializes registration dates for public registration', async () => {
+    const { module, mockPrisma } = await createTestModule({
+      providers: [ContestsService, { provide: ProblemAccessService, useValue: {} }],
+    });
+    mockPrisma.client.contest.findUnique.mockResolvedValue({
+      id: 'c1',
+      accessPassword: null,
+    });
+    mockPrisma.client.contestRegistration.findUnique.mockResolvedValue(null);
+    mockPrisma.client.user.findUnique.mockResolvedValue({
+      username: 'user',
+      displayName: null,
+    });
+    mockPrisma.client.contestRegistration.create.mockResolvedValue({
+      id: 'r1',
+      contestId: 'c1',
+      userId: 'u1',
+      passwordVerified: true,
+      displayNameSnapshot: 'user',
+      isStarTeam: false,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    const service = module.get(ContestsService);
+
+    const result = await service.register('u1', 'c1');
+
+    expect(result.createdAt).toBe('2026-01-01T00:00:00.000Z');
   });
 });

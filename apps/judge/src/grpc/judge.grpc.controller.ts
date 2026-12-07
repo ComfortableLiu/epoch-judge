@@ -5,7 +5,7 @@ import { SubmissionStatus, prisma } from '@epoch-judge/db';
 @Controller()
 export class JudgeGrpcController {
   @GrpcMethod('JudgeService', 'Submit')
-  async submit(data: { submissionId: string }) {
+  async submit(data: { submissionId: string }): Promise<{ accepted: boolean }> {
     const sub = await prisma.submission.findUnique({
       where: { id: data.submissionId },
     });
@@ -13,7 +13,20 @@ export class JudgeGrpcController {
   }
 
   @GrpcMethod('JudgeService', 'WatchStatus')
-  async *watchStatus(data: { submissionId: string }) {
+  async *watchStatus(data: { submissionId: string }): AsyncGenerator<
+    {
+      submissionId: string;
+      type: string;
+      status: SubmissionStatus;
+      testcaseId: string;
+      verdict: string;
+      score: number;
+      timeMs: number;
+      memoryKb: number;
+    },
+    void,
+    unknown
+  > {
     for (let i = 0; i < 120; i++) {
       const sub = await prisma.submission.findUnique({
         where: { id: data.submissionId },
@@ -65,7 +78,7 @@ export class JudgeGrpcController {
         };
         break;
       }
-      await new Promise((r) => setTimeout(r, 500));
+      await new Promise((r: (value: unknown) => void): NodeJS.Timeout => setTimeout(r, 500));
     }
   }
 }

@@ -23,25 +23,25 @@ export const BULLMQ_JUDGE_QUEUE_NAME = 'judge-tasks';
 /** 业务 key 定义 */
 export const RedisKeys = {
   /** BullMQ 队列名（传给 `new Queue(name)`） */
-  judgeQueueName: () => BULLMQ_JUDGE_QUEUE_NAME,
+  judgeQueueName: (): string => BULLMQ_JUDGE_QUEUE_NAME,
   /** BullMQ Redis key 前缀（`REDIS_KEY_PREFIX`） */
-  judgeQueuePrefix: () => getRedisKeyPrefix(),
+  judgeQueuePrefix: (): string => getRedisKeyPrefix(),
   /** 判题状态 pub/sub 频道 */
-  judgeEvents: () => redisKey('judge', 'events'),
+  judgeEvents: (): string => redisKey('judge', 'events'),
   /** 全局在途判题计数 */
-  judgeInflight: () => redisKey('judge', 'inflight'),
+  judgeInflight: (): string => redisKey('judge', 'inflight'),
   /** SSE 用户连接数（Sorted Set，score=时间戳，member=instanceId:connectionId） */
-  sseConnections: (userId: string) => redisKey('sse', 'conns', userId),
+  sseConnections: (userId: string): string => redisKey('sse', 'conns', userId),
   /** SSE 连接 eviction Pub/Sub 频道 */
-  sseEvict: () => redisKey('sse', 'evict'),
+  sseEvict: (): string => redisKey('sse', 'evict'),
   /** 用户推荐结果缓存 */
-  recommendations: (userId: string) => redisKey('recommendations', userId),
+  recommendations: (userId: string): string => redisKey('recommendations', userId),
   /** 平台统计数据缓存 */
-  stats: () => redisKey('stats'),
+  stats: (): string => redisKey('stats'),
 } as const;
 
 /** BullMQ Queue / Worker 共用选项 */
-export function getBullMqQueueOptions() {
+export function getBullMqQueueOptions(): { prefix: string } {
   return {
     prefix: RedisKeys.judgeQueuePrefix(),
   };

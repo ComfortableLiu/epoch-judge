@@ -1,11 +1,17 @@
+import type { AdminContestDetailResponse, AdminContestListItemResponse, ContestListItemResponse, ContestRegistrationListItemResponse, OkResponse } from '@epoch-judge/shared';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { JudgeMode, ContestVisibility, Role } from '@epoch-judge/db';
-import { isSubmissionTerminal } from '@epoch-judge/shared';
+import { JudgeMode, ContestVisibility, Role, type Contest, type ContestRegistration } from '@epoch-judge/db';
+import {
+  isSubmissionTerminal,
+  type ContestDetailResponse,
+  type ContestRegistrationResponse,
+  type ContestScoreboardRowResponse,
+} from '@epoch-judge/shared';
 import * as bcrypt from 'bcryptjs';
 import { t } from '../common/messages';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,15 +35,7 @@ function parseContestNumber(raw: string): number {
   return number;
 }
 
-export type ContestScoreboardRow = {
-  userId: string;
-  displayName: string;
-  isStarTeam: boolean;
-  rank: number | null;
-  score?: number;
-  solved?: number;
-  penalty?: number;
-};
+export type ContestScoreboardRow = ContestScoreboardRowResponse;
 
 function contestDisplayLabel(snapshot: string, isStarTeam: boolean): string {
   return isStarTeam ? `*${snapshot}` : snapshot;
@@ -67,7 +65,7 @@ export class ContestsService {
     private readonly problemAccess: ProblemAccessService,
   ) {}
 
-  async resolveByNumber(raw: string) {
+  async resolveByNumber(raw: string): Promise<Contest> {
     const number = parseContestNumber(raw);
     const contest = await this.prisma.client.contest.findUnique({
       where: { number },
@@ -97,7 +95,7 @@ export class ContestsService {
     return byId?.id;
   }
 
-  private needsPassword(contest: { accessPassword: string | null }) {
+  private needsPassword(contest: { accessPassword: string | null }): boolean {
     return Boolean(contest.accessPassword?.length);
   }
 
@@ -147,7 +145,7 @@ export class ContestsService {
     throw new ForbiddenException('Contest access denied');
   }
 
-  async list() {
+  async list(): Promise<ContestListItemResponse[]> {
     const now = new Date();
     const rows = await this.prisma.client.contest.findMany({
       where: { visibility: ContestVisibility.PUBLIC },
@@ -180,7 +178,7 @@ export class ContestsService {
     }));
   }
 
-  async listAdmin() {
+  async listAdmin(): Promise<AdminContestListItemResponse[]> {
     const rows = await this.prisma.client.contest.findMany({
       orderBy: { startAt: 'desc' },
       select: {
@@ -201,11 +199,15 @@ export class ContestsService {
     });
     return rows.map(({ accessPassword, ...rest }) => ({
       ...rest,
+      startAt: rest.startAt.toISOString(),
+      endAt: rest.endAt.toISOString(),
+      freezeAt: rest.freezeAt?.toISOString() ?? null,
+      createdAt: rest.createdAt.toISOString(),
       requiresPassword: Boolean(accessPassword?.length),
     }));
   }
 
-  async getAdminById(id: string) {
+  async getAdminById(id: string): Promise<AdminContestDetailResponse> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { id },
       include: {
@@ -239,7 +241,7 @@ export class ContestsService {
     };
   }
 
-  async createAdmin(dto: CreateContestDto, createdById: string) {
+  async createAdmin(dto: CreateContestDto, createdById: string): Promise<AdminContestDetailResponse> {
     const startAt = new Date(dto.startAt);
     const endAt = new Date(dto.endAt);
     if (endAt <= startAt) {
@@ -285,7 +287,7 @@ export class ContestsService {
     return this.getAdminById(contest.id);
   }
 
-  async updateAdmin(id: string, dto: UpdateContestDto) {
+  async updateAdmin(id: string, dto: UpdateContestDto): Promise<AdminContestDetailResponse> {
     const existing = await this.prisma.client.contest.findUnique({
       where: { id },
     });
@@ -357,7 +359,7 @@ export class ContestsService {
     return this.getAdminById(id);
   }
 
-  async deleteAdmin(id: string) {
+  async deleteAdmin(id: string): Promise<OkResponse> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { id },
       include: { _count: { select: { submissions: true } } },
@@ -370,10 +372,10 @@ export class ContestsService {
     }
 
     await this.prisma.client.contest.delete({ where: { id } });
-    return { ok: true };
+    return { ok: true } as const;
   }
 
-  private async assertProblemsExist(problemIds: string[]) {
+  private async assertProblemsExist(problemIds: string[]): Promise<void> {
     const found = await this.prisma.client.problem.findMany({
       where: { id: { in: problemIds } },
       select: { id: true },
@@ -386,7 +388,7 @@ export class ContestsService {
   async getDetailByNumber(
     numberParam: string,
     user: ProblemAccessUser | undefined,
-  ) {
+  ): Promise<ContestDetailResponse> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { number: parseContestNumber(numberParam) },
       include: {
@@ -419,6 +421,7 @@ export class ContestsService {
         id: contest.id,
         number: contest.number,
         title: contest.title,
+        visibility: contest.visibility,
         judgeMode: contest.judgeMode,
         startAt: contest.startAt.toISOString(),
         endAt: contest.endAt.toISOString(),
@@ -484,7 +487,7 @@ export class ContestsService {
     contestId: string,
     userId: string,
     opts: { passwordVerified?: boolean; isStarTeam?: boolean } = {},
-  ) {
+  ): Promise<ContestRegistration> {
     const existing = await this.prisma.client.contestRegistration.findUnique({
       where: { contestId_userId: { contestId, userId } },
     });
@@ -514,7 +517,7 @@ export class ContestsService {
     });
   }
 
-  async listRegistrationsAdmin(contestId: string) {
+  async listRegistrationsAdmin(contestId: string): Promise<ContestRegistrationListItemResponse[]> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { id: contestId },
     });
@@ -542,8 +545,8 @@ export class ContestsService {
   async upsertRegistrationAdmin(
     contestId: string,
     userId: string,
-    isStarTeam = false,
-  ) {
+    isStarTeam: boolean = false,
+  ): Promise<ContestRegistrationResponse> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { id: contestId },
     });
@@ -555,37 +558,59 @@ export class ContestsService {
     if (!user) throw new NotFoundException('User not found');
 
     const passwordVerified = !this.needsPassword(contest);
-    return this.ensureRegistration(contestId, userId, {
+    const registration = await this.ensureRegistration(contestId, userId, {
       passwordVerified,
       isStarTeam,
     });
+    return this.toContestRegistrationResponse(registration);
   }
 
   async updateRegistrationAdmin(
     contestId: string,
     userId: string,
-    isStarTeam: boolean,
-  ) {
+    isStarTeam?: boolean,
+  ): Promise<ContestRegistrationResponse> {
     const reg = await this.prisma.client.contestRegistration.findUnique({
       where: { contestId_userId: { contestId, userId } },
     });
     if (!reg) {
       return this.upsertRegistrationAdmin(contestId, userId, isStarTeam);
     }
-    return this.prisma.client.contestRegistration.update({
+    const updated = await this.prisma.client.contestRegistration.update({
       where: { id: reg.id },
       data: { isStarTeam },
     });
+    return this.toContestRegistrationResponse(updated);
+  }
+
+  private toContestRegistrationResponse(registration: {
+    id: string;
+    contestId: string;
+    userId: string;
+    passwordVerified: boolean;
+    displayNameSnapshot: string;
+    isStarTeam: boolean;
+    createdAt: Date;
+  }): ContestRegistrationResponse {
+    return {
+      id: registration.id,
+      contestId: registration.contestId,
+      userId: registration.userId,
+      passwordVerified: registration.passwordVerified,
+      displayNameSnapshot: registration.displayNameSnapshot,
+      isStarTeam: registration.isStarTeam,
+      createdAt: registration.createdAt.toISOString(),
+    };
   }
 
   async verifyPassword(
     numberParam: string,
     userId: string,
     password: string,
-  ) {
+  ): Promise<OkResponse> {
     const contest = await this.resolveByNumber(numberParam);
     if (!this.needsPassword(contest)) {
-      return { ok: true };
+      return { ok: true } as const;
     }
     const matches = await bcrypt.compare(password, contest.accessPassword!);
     if (!matches) {
@@ -594,10 +619,10 @@ export class ContestsService {
     await this.ensureRegistration(contest.id, userId, {
       passwordVerified: true,
     });
-    return { ok: true };
+    return { ok: true } as const;
   }
 
-  async isActiveForSubmit(contestId: string) {
+  async isActiveForSubmit(contestId: string): Promise<boolean> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { id: contestId },
     });
@@ -606,17 +631,28 @@ export class ContestsService {
     return now >= contest.startAt && now <= contest.endAt;
   }
 
-  async register(userId: string, contestId: string) {
+  async register(userId: string, contestId: string): Promise<ContestRegistrationResponse> {
     const contest = await this.prisma.client.contest.findUnique({
       where: { id: contestId },
     });
     if (!contest) throw new NotFoundException();
 
     const passwordVerified = !this.needsPassword(contest);
-    return this.ensureRegistration(contestId, userId, { passwordVerified });
+    const registration = await this.ensureRegistration(contestId, userId, {
+      passwordVerified,
+    });
+    return {
+      id: registration.id,
+      contestId: registration.contestId,
+      userId: registration.userId,
+      passwordVerified: registration.passwordVerified,
+      displayNameSnapshot: registration.displayNameSnapshot,
+      isStarTeam: registration.isStarTeam,
+      createdAt: registration.createdAt.toISOString(),
+    };
   }
 
-  async assertSubmitAccess(contestId: string, user: ProblemAccessUser) {
+  async assertSubmitAccess(contestId: string, user: ProblemAccessUser): Promise<void> {
     if (user.role === Role.ADMIN) return;
 
     const contest = await this.prisma.client.contest.findUnique({
@@ -657,8 +693,8 @@ export class ContestsService {
     numberOrId: string,
     user: ProblemAccessUser | undefined,
     locale: string,
-    _frozen = false,
-    forceFull = false,
+    _frozen: boolean = false,
+    forceFull: boolean = false,
   ): Promise<ContestScoreboardRow[]> {
     const contestId = await this.resolveContestId(numberOrId);
     const contest = await this.prisma.client.contest.findUnique({
@@ -772,11 +808,18 @@ export class ContestsService {
       displayName: contestDisplayLabel(snapshot, isStarTeam),
       isStarTeam,
       rank,
-      ...(isStarTeam
-        ? {}
-        : contest.judgeMode === JudgeMode.OI
-          ? { score: stats.score ?? 0 }
-          : { solved: stats.solved ?? 0, penalty: stats.penalty ?? 0 }),
+      score:
+        !isStarTeam && contest.judgeMode === JudgeMode.OI
+          ? (stats.score ?? 0)
+          : null,
+      solved:
+        !isStarTeam && contest.judgeMode === JudgeMode.ACM
+          ? (stats.solved ?? 0)
+          : null,
+      penalty:
+        !isStarTeam && contest.judgeMode === JudgeMode.ACM
+          ? (stats.penalty ?? 0)
+          : null,
     });
 
     const official: Array<{ userId: string; stats: Stats; snapshot: string }> =

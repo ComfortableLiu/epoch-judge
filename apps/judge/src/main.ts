@@ -9,7 +9,7 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { JudgeAppModule } from './judge-app.module';
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(JudgeAppModule);
 
   const grpcPort = Number(process.env.JUDGE_GRPC_PORT ?? 50051);

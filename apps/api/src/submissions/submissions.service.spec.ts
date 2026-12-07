@@ -112,8 +112,13 @@ describe('SubmissionsService', () => {
         number: 1,
         userId: 'u1',
         status: 'ACCEPTED',
+        score: 100,
+        timeMs: 10,
+        memoryKb: 20,
+        judgeMode: 'OI',
         language: 'JAVASCRIPT',
         sourceCode: 'code',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
         problem: { number: 1, title: 'A+B' },
         testcaseResults: [],
       });
@@ -129,5 +134,40 @@ describe('SubmissionsService', () => {
         NotFoundException,
       );
     });
+  });
+});
+
+
+describe('SubmissionsService wire contracts', () => {
+  it('serializes detail dates and uses null for unavailable source code', async () => {
+    const { module, mockPrisma } = await createTestModule({
+      providers: [
+        SubmissionsService,
+        { provide: JudgeTaskService, useValue: {} },
+        { provide: JudgeModeService, useValue: {} },
+        { provide: ContestsService, useValue: {} },
+      ],
+    });
+    mockPrisma.client.submission.findUnique.mockResolvedValue({
+      id: 's1',
+      number: 1,
+      userId: 'owner',
+      status: 'ACCEPTED',
+      score: 100,
+      timeMs: 10,
+      memoryKb: 20,
+      judgeMode: 'OI',
+      language: 'PYTHON',
+      sourceCode: 'print(3)',
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      problem: { number: 1, title: 'A+B' },
+      testcaseResults: [],
+    });
+    const service = module.get(SubmissionsService);
+
+    const result = await service.getDetailByNumber('1');
+
+    expect(result.createdAt).toBe('2026-01-01T00:00:00.000Z');
+    expect(result.sourceCode).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ function execWithStdin(
   const start = Date.now();
   const env = { ...process.env, ...opts.env, PATH: opts.env?.PATH ?? process.env.PATH };
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve: (value: { stdout: string; stderr: string; timeMs: number } | PromiseLike<{ stdout: string; stderr: string; timeMs: number }>) => void, reject: (reason?: unknown) => void): void => {
     const child = spawn(file, args, {
       cwd: opts.cwd,
       env,
@@ -35,7 +35,7 @@ function execWithStdin(
     let stderr = '';
     let settled = false;
 
-    const finish = (fn: () => void) => {
+    const finish = (fn: () => void): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);

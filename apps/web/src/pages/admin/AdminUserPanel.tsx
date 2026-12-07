@@ -10,31 +10,27 @@ import {
   Table,
   Upload,
 } from 'antd';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { UploadChangeParam, UploadFile } from 'antd/es/upload/interface';
 import { appMessage } from '../../lib/app-message';
 import { appModal } from '../../lib/app-modal';
-import { api, getToken } from '../../api/client';
+import { getToken } from '../../api/client';
+import { createUser, deleteUser as deleteUserRequest, listUsers, resetUserPassword, updateUser, type AdminUserWriteRequest } from '../../api/users';
+import type { AdminUserResponse, OkResponse, ResetPasswordResponse, RoleValue, UserImportResponse } from '@epoch-judge/shared';
 
-type UserRow = {
-  id: string;
-  username: string;
-  email: string | null;
-  displayName: string | null;
-  role: string;
-  createdAt: string;
-};
+type UserRow = AdminUserResponse;
 
 type UserFormValues = {
   username?: string;
   password?: string;
   email?: string;
   displayName?: string;
-  role: string;
+  role: RoleValue;
 };
 
 const ROLES = ['USER', 'ADMIN', 'PROBLEM_EDITOR'] as const;
 
-export function AdminUserPanel() {
+export function AdminUserPanel(): ReactNode {
   const qc = useQueryClient();
   const [form] = Form.useForm<UserFormValues>();
   const [open, setOpen] = useState(false);
@@ -42,50 +38,44 @@ export function AdminUserPanel() {
 
   const users = useQuery({
     queryKey: ['admin-users'],
-    queryFn: () => api<UserRow[]>('/users'),
+    queryFn: listUsers,
   });
 
   const saveUser = useMutation({
-    mutationFn: (values: UserFormValues) => {
+    mutationFn: (values: UserFormValues): Promise<AdminUserResponse> => {
       if (editing) {
-        const body: Record<string, string | null> = {
-          email: values.email?.trim() || null,
-          displayName: values.displayName?.trim() || null,
+        const body: AdminUserWriteRequest = {
+          email: values.email?.trim() ?? '',
+          displayName: values.displayName?.trim() ?? '',
           role: values.role,
         };
         if (values.password?.trim()) {
           body.password = values.password.trim();
         }
-        return api(`/users/${editing.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify(body),
-        });
+        return updateUser(editing.id, body);
       }
-      return api('/users', {
-        method: 'POST',
-        body: JSON.stringify({
-          username: values.username,
-          password: values.password,
-          email: values.email || undefined,
-          displayName: values.displayName || undefined,
-          role: values.role,
-        }),
+      return createUser({
+        username: values.username,
+        password: values.password,
+        email: values.email || undefined,
+        displayName: values.displayName || undefined,
+        role: values.role,
       });
     },
-    onSuccess: () => {
+    onSuccess: (): void => {
       appMessage.success(editing ? '用户已更新' : '用户已创建');
       setOpen(false);
       setEditing(null);
       form.resetFields();
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const resetPassword = useMutation({
-    mutationFn: (id: string) =>
-      api(`/users/${id}/reset-password`, { method: 'POST' }),
-    onSuccess: (res: { username?: string }) => {
+    mutationFn: (id: string): Promise<ResetPasswordResponse> =>
+      resetUserPassword(id),
+    onSuccess: (res: ResetPasswordResponse): void => {
       appMessage.success(
         res?.username
           ? `已重置「${res.username}」的密码，请通知其用原用户名在注册页设置新密码`
@@ -93,10 +83,10 @@ export function AdminUserPanel() {
       );
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
-  const confirmResetPassword = (row: UserRow) => {
+  const confirmResetPassword = (row: UserRow): void => {
     appModal.confirm({
       title: '确认重置密码？',
       content: (
@@ -108,28 +98,28 @@ export function AdminUserPanel() {
       okText: '确认重置',
       okType: 'danger',
       cancelText: '取消',
-      onOk: () => resetPassword.mutateAsync(row.id),
+      onOk: (): Promise<ResetPasswordResponse> => resetPassword.mutateAsync(row.id),
     });
   };
 
   const deleteUser = useMutation({
-    mutationFn: (id: string) =>
-      api(`/users/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    mutationFn: (id: string): Promise<OkResponse> =>
+      deleteUserRequest(id),
+    onSuccess: (): void => {
       appMessage.success('用户已删除');
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
-  const openCreate = () => {
+  const openCreate = (): void => {
     setEditing(null);
     form.resetFields();
     form.setFieldsValue({ role: 'USER' });
     setOpen(true);
   };
 
-  const openEdit = (row: UserRow) => {
+  const openEdit = (row: UserRow): void => {
     setEditing(row);
     form.setFieldsValue({
       email: row.email ?? '',
@@ -148,13 +138,13 @@ export function AdminUserPanel() {
         <Button type="primary" onClick={openCreate}>
           新建用户
         </Button>
-        <Upload
+        <Upload<UserImportResponse>
           action="/api/v1/users/import"
           headers={uploadHeaders}
           name="file"
           accept=".csv"
           showUploadList={false}
-          onChange={(info) => {
+          onChange={(info: UploadChangeParam<UploadFile<UserImportResponse>>): void => {
             if (info.file.status === 'done') {
               appMessage.success('批量导入完成');
               void qc.invalidateQueries({ queryKey: ['admin-users'] });
@@ -175,28 +165,28 @@ export function AdminUserPanel() {
         rowKey="id"
         columns={[
           { title: '用户名', dataIndex: 'username' },
-          { title: '邮箱', dataIndex: 'email', render: (v) => v ?? '—' },
-          { title: '昵称', dataIndex: 'displayName', render: (v) => v ?? '—' },
+          { title: '邮箱', dataIndex: 'email', render: (v: string | null): string => v ?? '—' },
+          { title: '昵称', dataIndex: 'displayName', render: (v: string | null): string => v ?? '—' },
           { title: '角色', dataIndex: 'role' },
           {
             title: '操作',
             key: 'actions',
             width: 220,
-            render: (_, row) => (
+            render: (_: unknown, row: AdminUserResponse): ReactNode => (
               <Space>
-                <Button type="link" size="small" onClick={() => openEdit(row)}>
+                <Button type="link" size="small" onClick={(): void => openEdit(row)}>
                   编辑
                 </Button>
                 <Button
                   type="link"
                   size="small"
-                  onClick={() => confirmResetPassword(row)}
+                  onClick={(): void => confirmResetPassword(row)}
                 >
                   重置密码
                 </Button>
                 <Popconfirm
                   title="确定删除该用户？"
-                  onConfirm={() => deleteUser.mutate(row.id)}
+                  onConfirm={(): void => deleteUser.mutate(row.id)}
                 >
                   <Button type="link" size="small" danger>
                     删除
@@ -211,18 +201,18 @@ export function AdminUserPanel() {
       <Modal
         title={editing ? '编辑用户' : '新建用户'}
         open={open}
-        onCancel={() => {
+        onCancel={(): void => {
           setOpen(false);
           setEditing(null);
         }}
-        onOk={() => form.submit()}
+        onOk={(): void => form.submit()}
         confirmLoading={saveUser.isPending}
         destroyOnClose
       >
         <Form
           form={form}
           layout="vertical"
-          onFinish={(v) => saveUser.mutate(v)}
+          onFinish={(v: UserFormValues): void => saveUser.mutate(v)}
         >
           {!editing && (
             <>

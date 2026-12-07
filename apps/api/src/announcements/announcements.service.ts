@@ -1,4 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  AdminAnnouncementResponse,
+  AnnouncementListResponse,
+  AnnouncementResponse,
+  OkResponse,
+  UserSummaryResponse,
+} from '@epoch-judge/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateAnnouncementDto {
@@ -21,7 +28,10 @@ export interface UpdateAnnouncementDto {
 export class AnnouncementsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listAdmin(page = 1, limit = 20) {
+  async listAdmin(
+    page: number = 1,
+    limit: number = 20,
+  ): Promise<AnnouncementListResponse> {
     const skip = (page - 1) * limit;
     const [items, total] = await Promise.all([
       this.prisma.client.announcement.findMany({
@@ -38,20 +48,17 @@ export class AnnouncementsService {
     ]);
 
     return {
-      items: items.map((item) => ({
-        ...item,
-        startsAt: item.startsAt?.toISOString() ?? null,
-        endsAt: item.endsAt?.toISOString() ?? null,
-        createdAt: item.createdAt.toISOString(),
-        updatedAt: item.updatedAt.toISOString(),
-      })),
+      items: items.map((item) => this.toAdminResponse(item)),
       total,
       page,
       limit,
     };
   }
 
-  async createAdmin(dto: CreateAnnouncementDto, createdById: string) {
+  async createAdmin(
+    dto: CreateAnnouncementDto,
+    createdById: string,
+  ): Promise<AdminAnnouncementResponse> {
     const announcement = await this.prisma.client.announcement.create({
       data: {
         title: dto.title,
@@ -68,16 +75,13 @@ export class AnnouncementsService {
       },
     });
 
-    return {
-      ...announcement,
-      startsAt: announcement.startsAt?.toISOString() ?? null,
-      endsAt: announcement.endsAt?.toISOString() ?? null,
-      createdAt: announcement.createdAt.toISOString(),
-      updatedAt: announcement.updatedAt.toISOString(),
-    };
+    return this.toAdminResponse(announcement);
   }
 
-  async updateAdmin(id: string, dto: UpdateAnnouncementDto) {
+  async updateAdmin(
+    id: string,
+    dto: UpdateAnnouncementDto,
+  ): Promise<AdminAnnouncementResponse> {
     const existing = await this.prisma.client.announcement.findUnique({
       where: { id },
     });
@@ -103,16 +107,10 @@ export class AnnouncementsService {
       },
     });
 
-    return {
-      ...announcement,
-      startsAt: announcement.startsAt?.toISOString() ?? null,
-      endsAt: announcement.endsAt?.toISOString() ?? null,
-      createdAt: announcement.createdAt.toISOString(),
-      updatedAt: announcement.updatedAt.toISOString(),
-    };
+    return this.toAdminResponse(announcement);
   }
 
-  async deleteAdmin(id: string) {
+  async deleteAdmin(id: string): Promise<OkResponse> {
     const existing = await this.prisma.client.announcement.findUnique({
       where: { id },
     });
@@ -122,7 +120,7 @@ export class AnnouncementsService {
     return { ok: true };
   }
 
-  async getActive() {
+  async getActive(): Promise<AnnouncementResponse[]> {
     const now = new Date();
     const announcements = await this.prisma.client.announcement.findMany({
       where: {
@@ -145,10 +143,37 @@ export class AnnouncementsService {
     });
 
     return announcements.map((a) => ({
-      ...a,
+      id: a.id,
+      title: a.title,
+      content: a.content,
+      isPinned: a.isPinned,
       startsAt: a.startsAt?.toISOString() ?? null,
       endsAt: a.endsAt?.toISOString() ?? null,
       createdAt: a.createdAt.toISOString(),
     }));
+  }
+
+  private toAdminResponse(announcement: {
+    id: string;
+    title: string;
+    content: string;
+    isPinned: boolean;
+    startsAt: Date | null;
+    endsAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    createdBy: UserSummaryResponse | null;
+  }): AdminAnnouncementResponse {
+    return {
+      id: announcement.id,
+      title: announcement.title,
+      content: announcement.content,
+      isPinned: announcement.isPinned,
+      startsAt: announcement.startsAt?.toISOString() ?? null,
+      endsAt: announcement.endsAt?.toISOString() ?? null,
+      createdAt: announcement.createdAt.toISOString(),
+      updatedAt: announcement.updatedAt.toISOString(),
+      createdBy: announcement.createdBy,
+    };
   }
 }

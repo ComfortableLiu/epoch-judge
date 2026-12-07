@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { MenuInfo } from 'rc-menu/lib/interface';
 import { Layout, Menu, Button, Space, Typography } from 'antd';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +8,11 @@ import { AppIcon } from '../components/AppIcon';
 import { BreadcrumbProvider } from '../contexts/BreadcrumbContext';
 import { clearSessionAndRedirect, isTokenUsable, getToken } from '../api/client';
 import { useThemeMode } from '../hooks/useThemeMode';
-import * as styles from './AppLayout.module.scss';
+import styles from './AppLayout.module.scss';
 
 const { Header, Content } = Layout;
 
-export function AppLayout() {
+export function AppLayout(): ReactNode {
   const { t } = useTranslation();
   const { resolved } = useThemeMode();
   const nav = useNavigate();
@@ -58,28 +60,30 @@ export function AppLayout() {
           theme={menuTheme}
           selectedKeys={[loc.pathname]}
           items={items}
-          onClick={({ key }) => nav(key)}
+          onClick={({ key }: MenuInfo): void => {
+            nav(key);
+          }}
           className={styles.menu}
         />
         <Space className={styles.headerActions}>
           {loggedIn ? (
             <>
-              <Button type="link" onClick={() => nav('/profile')}>
+              <Button type="link" onClick={(): void => { nav('/profile'); }}>
                 <AppIcon name="user" /> {t('nav.profile')}
               </Button>
               <Button
                 type="link"
-                onClick={() => clearSessionAndRedirect()}
+                onClick={(): void => clearSessionAndRedirect()}
               >
                 <AppIcon name="logout" /> {t('nav.logout')}
               </Button>
             </>
           ) : (
             <>
-              <Button onClick={() => nav('/login')}>
+              <Button onClick={(): void => { nav('/login'); }}>
                 <AppIcon name="login" /> {t('nav.login')}
               </Button>
-              <Button type="primary" onClick={() => nav('/register')}>
+              <Button type="primary" onClick={(): void => { nav('/register'); }}>
                 {t('nav.register')}
               </Button>
             </>

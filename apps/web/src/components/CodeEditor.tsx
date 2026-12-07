@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Editor from '@monaco-editor/react';
 import { useThemeMode } from '../hooks/useThemeMode';
 
@@ -22,7 +23,7 @@ export function CodeEditor({
   value: string;
   onChange?: (v: string) => void;
   readOnly?: boolean;
-}) {
+}): ReactNode {
   const { resolved } = useThemeMode();
   return (
     <Editor
@@ -30,7 +31,7 @@ export function CodeEditor({
       language={LANG_MAP[language] ?? 'plaintext'}
       value={value}
       theme={resolved === 'dark' ? 'vs-dark' : 'light'}
-      onChange={readOnly ? undefined : (v) => onChange?.(v ?? '')}
+      onChange={readOnly ? undefined : (v: string | undefined): void | undefined => onChange?.(v ?? '')}
       options={{
         readOnly,
         minimap: { enabled: false },

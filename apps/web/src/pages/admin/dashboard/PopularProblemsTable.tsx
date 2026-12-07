@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Card, Table, Tag } from 'antd';
 
 interface PopularProblem {
@@ -11,7 +12,7 @@ interface PopularProblemsTableProps {
   data: PopularProblem[];
 }
 
-export function PopularProblemsTable({ data }: PopularProblemsTableProps) {
+export function PopularProblemsTable({ data }: PopularProblemsTableProps): ReactNode {
   return (
     <Card title="热门题目 Top 10">
       <Table
@@ -24,7 +25,7 @@ export function PopularProblemsTable({ data }: PopularProblemsTableProps) {
             title: '#',
             key: 'rank',
             width: 50,
-            render: (_, __, index) => (
+            render: (_: unknown, __: PopularProblem, index: number): ReactNode => (
               <Tag color={index < 3 ? 'gold' : 'default'}>{index + 1}</Tag>
             ),
           },
@@ -32,7 +33,7 @@ export function PopularProblemsTable({ data }: PopularProblemsTableProps) {
             title: '题号',
             dataIndex: 'number',
             width: 80,
-            render: (num: number) => <Tag>{num}</Tag>,
+            render: (num: number): ReactNode => <Tag>{num}</Tag>,
           },
           {
             title: '标题',
@@ -43,7 +44,7 @@ export function PopularProblemsTable({ data }: PopularProblemsTableProps) {
             title: '提交量',
             dataIndex: 'submissionCount',
             width: 100,
-            sorter: (a: PopularProblem, b: PopularProblem) =>
+            sorter: (a: PopularProblem, b: PopularProblem): number =>
               a.submissionCount - b.submissionCount,
             defaultSortOrder: 'descend',
           },

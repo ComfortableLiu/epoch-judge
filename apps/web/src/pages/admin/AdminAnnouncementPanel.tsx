@@ -10,46 +10,32 @@ import {
   Table,
   Tag,
 } from 'antd';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { createAnnouncement, deleteAnnouncement, listAdminAnnouncements, updateAnnouncement, type AnnouncementWriteRequest } from '../../api/announcements';
+import type { AdminAnnouncementResponse, AnnouncementListResponse } from '@epoch-judge/shared';
 import { appMessage } from '../../lib/app-message';
 
-interface Announcement {
-  id: string;
-  title: string;
-  content: string;
-  isPinned: boolean;
-  startsAt: string | null;
-  endsAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  createdBy?: { id: string; username: string; displayName: string | null } | null;
-}
+type Announcement = AdminAnnouncementResponse;
 
-interface AnnouncementsResponse {
-  items: Announcement[];
-  total: number;
-  page: number;
-  limit: number;
-}
+type AnnouncementsResponse = AnnouncementListResponse;
 
-export function AdminAnnouncementPanel() {
+export function AdminAnnouncementPanel(): ReactNode {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Announcement | null>(null);
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<AnnouncementWriteRequest>();
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-announcements', page],
-    queryFn: () => api<AnnouncementsResponse>(`/admin/announcements?page=${page}&limit=20`),
+    queryFn: (): Promise<AnnouncementListResponse> => listAdminAnnouncements(page),
   });
 
   const createMutation = useMutation({
-    mutationFn: (body: Record<string, unknown>) => api('/admin/announcements', { method: 'POST', body: JSON.stringify(body) }),
-    onSuccess: () => {
+    mutationFn: (body: AnnouncementWriteRequest): Promise<AdminAnnouncementResponse> => createAnnouncement(body),
+    onSuccess: (): void => {
       appMessage.success(t('admin.announcements.createSuccess'));
       setModalOpen(false);
       form.resetFields();
@@ -58,8 +44,8 @@ export function AdminAnnouncementPanel() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, ...body }: Record<string, unknown> & { id: string }) => api(`/admin/announcements/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-    onSuccess: () => {
+    mutationFn: ({ id, ...body }: AnnouncementWriteRequest & { id: string }): Promise<AdminAnnouncementResponse> => updateAnnouncement(id, body),
+    onSuccess: (): void => {
       appMessage.success(t('admin.announcements.updateSuccess'));
       setModalOpen(false);
       setEditing(null);
@@ -69,14 +55,14 @@ export function AdminAnnouncementPanel() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api(`/admin/announcements/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    mutationFn: deleteAnnouncement,
+    onSuccess: (): void => {
       appMessage.success(t('admin.announcements.deleteSuccess'));
       void qc.invalidateQueries({ queryKey: ['admin-announcements'] });
     },
   });
 
-  const handleSubmit = () => {
+  const handleSubmit = (): void => {
     form.validateFields().then((values) => {
       if (editing) {
         updateMutation.mutate({ id: editing.id, ...values });
@@ -91,11 +77,11 @@ export function AdminAnnouncementPanel() {
     if (!isoStr) return null;
     const d = new Date(isoStr);
     if (isNaN(d.getTime())) return null;
-    const pad = (n: number) => String(n).padStart(2, '0');
+    const pad = (n: number): string => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
-  const handleEdit = (record: Announcement) => {
+  const handleEdit = (record: Announcement): void => {
     setEditing(record);
     form.setFieldsValue({
       title: record.title,
@@ -107,7 +93,7 @@ export function AdminAnnouncementPanel() {
     setModalOpen(true);
   };
 
-  const handleCreate = () => {
+  const handleCreate = (): void => {
     setEditing(null);
     form.resetFields();
     setModalOpen(true);
@@ -120,41 +106,41 @@ export function AdminAnnouncementPanel() {
       dataIndex: 'isPinned',
       key: 'isPinned',
       width: 80,
-      render: (v: boolean) => (v ? <Tag color="red">{t('admin.announcements.pinned')}</Tag> : <Tag>{t('admin.announcements.normal')}</Tag>),
+      render: (v: boolean): ReactNode => (v ? <Tag color="red">{t('admin.announcements.pinned')}</Tag> : <Tag>{t('admin.announcements.normal')}</Tag>),
     },
     {
       title: t('admin.announcements.colStartsAt'),
       dataIndex: 'startsAt',
       key: 'startsAt',
       width: 160,
-      render: (v: string | null) => (v ? new Date(v).toLocaleString() : '—'),
+      render: (v: string | null): string => (v ? new Date(v).toLocaleString() : '—'),
     },
     {
       title: t('admin.announcements.colEndsAt'),
       dataIndex: 'endsAt',
       key: 'endsAt',
       width: 160,
-      render: (v: string | null) => (v ? new Date(v).toLocaleString() : '—'),
+      render: (v: string | null): string => (v ? new Date(v).toLocaleString() : '—'),
     },
     {
       title: t('admin.announcements.colCreatedAt'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       width: 160,
-      render: (v: string) => new Date(v).toLocaleString(),
+      render: (v: string): string => new Date(v).toLocaleString(),
     },
     {
       title: t('admin.announcements.colActions'),
       key: 'actions',
       width: 150,
-      render: (_: unknown, record: Announcement) => (
+      render: (_: unknown, record: Announcement): ReactNode => (
         <Space>
-          <Button size="small" onClick={() => handleEdit(record)}>
+          <Button size="small" onClick={(): void => handleEdit(record)}>
             {t('admin.announcements.edit')}
           </Button>
           <Popconfirm
             title={t('admin.announcements.deleteConfirm')}
-            onConfirm={() => deleteMutation.mutate(record.id)}
+            onConfirm={(): void => deleteMutation.mutate(record.id)}
           >
             <Button size="small" danger>
               {t('admin.announcements.delete')}
@@ -186,7 +172,7 @@ export function AdminAnnouncementPanel() {
         title={editing ? t('admin.announcements.editTitle') : t('admin.announcements.createTitle')}
         open={modalOpen}
         onOk={handleSubmit}
-        onCancel={() => {
+        onCancel={(): void => {
           setModalOpen(false);
           setEditing(null);
           form.resetFields();

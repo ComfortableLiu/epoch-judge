@@ -1,24 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, Radio, Select, Typography } from 'antd';
+import { Card, Radio, Select, Typography, type RadioChangeEvent } from 'antd';
 import { appMessage } from '../lib/app-message';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { getProfile, updateProfile } from '../api/users';
+import type { JudgeModeValue, LanguageValue, UserProfileResponse } from '@epoch-judge/shared';
 import { useThemeMode } from '../hooks/useThemeMode';
 
 const LANGS = ['JAVASCRIPT', 'PYTHON', 'JAVA', 'C', 'CPP', 'GO', 'RUST', 'KOTLIN'] as const;
 
-type Profile = {
-  preferredLanguage: string | null;
-  preferredJudgeMode: string | null;
-};
+type Profile = UserProfileResponse;
 
 type PrefsPatch = {
-  preferredLanguage: string;
-  preferredJudgeMode: string;
+  preferredLanguage: LanguageValue;
+  preferredJudgeMode: JudgeModeValue;
 };
 
-export function SettingsPage() {
+export function SettingsPage(): ReactNode {
   const { t, i18n } = useTranslation();
   const { mode, setMode } = useThemeMode();
   const qc = useQueryClient();
@@ -26,11 +24,11 @@ export function SettingsPage() {
 
   const profile = useQuery({
     queryKey: ['profile'],
-    queryFn: () => api<Profile>('/users/me'),
+    queryFn: getProfile,
   });
 
-  const [preferredLanguage, setPreferredLanguage] = useState('PYTHON');
-  const [preferredJudgeMode, setPreferredJudgeMode] = useState('ACM');
+  const [preferredLanguage, setPreferredLanguage] = useState<LanguageValue>('PYTHON');
+  const [preferredJudgeMode, setPreferredJudgeMode] = useState<JudgeModeValue>('ACM');
 
   useEffect(() => {
     if (!profile.data) return;
@@ -43,15 +41,12 @@ export function SettingsPage() {
   }, [profile.data]);
 
   const savePrefs = useMutation({
-    mutationFn: (body: PrefsPatch) =>
-      api('/users/me', {
-        method: 'PATCH',
-        body: JSON.stringify(body),
-      }),
-    onSuccess: () => {
+    mutationFn: (body: PrefsPatch): Promise<UserProfileResponse> =>
+      updateProfile(body),
+    onSuccess: (): void => {
       void qc.invalidateQueries({ queryKey: ['profile'] });
     },
-    onError: (e) => appMessage.error(e instanceof Error ? e.message : 'Error'),
+    onError: (e: Error): unknown => appMessage.error(e instanceof Error ? e.message : 'Error'),
   });
 
   const persistPrefs = useCallback(
@@ -73,7 +68,7 @@ export function SettingsPage() {
         style={{ width: 240, marginBottom: 16 }}
         loading={profile.isLoading || savePrefs.isPending}
         value={preferredLanguage}
-        onChange={(lang) => {
+        onChange={(lang: LanguageValue): void => {
           setPreferredLanguage(lang);
           persistPrefs({ preferredLanguage: lang, preferredJudgeMode });
         }}
@@ -84,7 +79,7 @@ export function SettingsPage() {
         style={{ width: 240, marginBottom: 32 }}
         loading={profile.isLoading || savePrefs.isPending}
         value={preferredJudgeMode}
-        onChange={(judgeMode) => {
+        onChange={(judgeMode: JudgeModeValue): void => {
           setPreferredJudgeMode(judgeMode);
           persistPrefs({ preferredLanguage, preferredJudgeMode: judgeMode });
         }}
@@ -98,7 +93,7 @@ export function SettingsPage() {
       <Select
         style={{ width: 200, marginBottom: 24 }}
         value={i18n.language}
-        onChange={(lng) => {
+        onChange={(lng: string): void => {
           void i18n.changeLanguage(lng);
           localStorage.setItem('epoch.locale', lng);
         }}
@@ -108,7 +103,7 @@ export function SettingsPage() {
         ]}
       />
       <Typography.Paragraph>{t('settings.theme')}</Typography.Paragraph>
-      <Radio.Group value={mode} onChange={(e) => setMode(e.target.value)}>
+      <Radio.Group value={mode} onChange={(e: RadioChangeEvent): void => setMode(e.target.value)}>
         <Radio.Button value="light">{t('settings.themeLight')}</Radio.Button>
         <Radio.Button value="dark">{t('settings.themeDark')}</Radio.Button>
         <Radio.Button value="system">{t('settings.themeSystem')}</Radio.Button>

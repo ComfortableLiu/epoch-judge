@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Tabs, Tag } from 'antd';
+import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { getProblem } from '../api/problems';
+import type { ProblemDetailResponse } from '@epoch-judge/shared';
 import { MarkdownContent } from '../components/MarkdownContent';
 import { DiscussionTab } from '../components/discussions/DiscussionTab';
 import { RecommendationSection } from '../components/recommendations/RecommendationSection';
@@ -11,23 +13,14 @@ import { formatEntityId } from '../lib/format-entity-id';
 import { formatMemoryKiB } from '../lib/format-memory';
 import { resolveProblemAssetSrc } from '../lib/resolve-problem-asset-src';
 
-export function ProblemDetailPage() {
+export function ProblemDetailPage(): ReactNode {
   const { number } = useParams();
   const [searchParams] = useSearchParams();
   const contestId = searchParams.get('contestId');
   const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ['problem', number, contestId],
-    queryFn: () => {
-      const q = contestId ? `?contestId=${encodeURIComponent(contestId)}` : '';
-      return api<{
-        number: number;
-        title: string;
-        statement: string;
-        timeLimitMs: number;
-        memoryLimitKb: number;
-      }>(`/problems/${number}${q}`);
-    },
+    queryFn: (): Promise<ProblemDetailResponse> => getProblem(number!, contestId ?? undefined),
     enabled: Boolean(number),
   });
 
@@ -70,7 +63,7 @@ export function ProblemDetailPage() {
                   </Tag>
                   <MarkdownContent
                     content={data?.statement}
-                    resolveAssetSrc={(src) =>
+                    resolveAssetSrc={(src: string): string =>
                       resolveProblemAssetSrc(number!, src, contestId) ?? src
                     }
                   />

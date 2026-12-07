@@ -4,7 +4,7 @@ import { prisma, Role } from './index';
 
 ensureDatabaseUrl();
 
-async function main() {
+async function main(): Promise<void> {
   const username = process.env.SEED_ADMIN_USERNAME ?? 'admin';
   const password = process.env.SEED_ADMIN_PASSWORD ?? 'admin123';
   const email = process.env.SEED_ADMIN_EMAIL ?? 'admin@epoch.local';
@@ -52,7 +52,7 @@ async function main() {
 }
 
 main()
-  .catch((e) => {
+  .catch((e: unknown) => {
     console.error(e);
     process.exit(1);
   })

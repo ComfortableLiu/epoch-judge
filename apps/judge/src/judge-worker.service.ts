@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Worker } from 'bullmq';
+import { type Job, Worker } from 'bullmq';
 import { LRUCache } from 'lru-cache';
 import { judgeOneTestcase } from '@epoch-judge/judge-sandbox';
 import {
@@ -50,7 +50,7 @@ export class JudgeWorkerService implements OnModuleInit {
     this.logger.log(`LRU cache initialized with maxSize=${maxSize}`);
   }
 
-  onModuleInit() {
+  onModuleInit(): void {
     const conn = getRedisConnectionOptions(undefined, { bullMq: true });
     this.publisher = createRedisClient({ maxRetriesPerRequest: null });
     const storage = createStorageProvider(
@@ -83,7 +83,8 @@ export class JudgeWorkerService implements OnModuleInit {
 
     this.worker = new Worker<JudgeTaskPayload>(
       queueName,
-      async (job) => this.runJob(job.id ?? 'unknown', job.data, storage, mock),
+      async (job: Job<JudgeTaskPayload, unknown, string>): Promise<void> =>
+        this.runJob(job.id ?? 'unknown', job.data, storage, mock),
       { connection: conn, concurrency, ...getBullMqQueueOptions() },
     );
 
@@ -118,7 +119,7 @@ export class JudgeWorkerService implements OnModuleInit {
     this.logger.log('Worker ready and listening for jobs');
   }
 
-  private async registerHeartbeat(name: string, concurrency: number) {
+  private async registerHeartbeat(name: string, concurrency: number): Promise<void> {
     await prisma.judgeNode.upsert({
       where: { id: name },
       create: {
@@ -136,24 +137,24 @@ export class JudgeWorkerService implements OnModuleInit {
     });
   }
 
-  private async publish(submissionId: string, payload: Record<string, unknown>) {
+  private async publish(submissionId: string, payload: Record<string, unknown>): Promise<void> {
     await this.publisher?.publish(
       RedisKeys.judgeEvents(),
       JSON.stringify({ submissionId, ...payload }),
     );
   }
 
-  private log(submissionId: string, message: string) {
+  private log(submissionId: string, message: string): void {
     this.logger.log(`[${submissionId}] ${message}`);
   }
 
-  private logError(submissionId: string, message: string, err: unknown) {
+  private logError(submissionId: string, message: string, err: unknown): void {
     const detail =
       err instanceof Error ? err.stack ?? err.message : String(err);
     this.logger.error(`[${submissionId}] ${message} — ${detail}`);
   }
 
-  private async releaseInflight(submissionId: string) {
+  private async releaseInflight(submissionId: string): Promise<void> {
     const inflightKey = RedisKeys.judgeInflight();
     const after = await this.publisher?.decr(inflightKey);
     const n = await this.publisher?.get(inflightKey);
@@ -198,7 +199,7 @@ export class JudgeWorkerService implements OnModuleInit {
     submissionId: string,
     err: unknown,
     priorStatus?: SubmissionStatus,
-  ) {
+  ): Promise<void> {
     this.logError(submissionId, `judge failed (was ${priorStatus ?? 'unknown'})`, err);
     try {
       await prisma.submission.update({
@@ -220,7 +221,7 @@ export class JudgeWorkerService implements OnModuleInit {
     task: JudgeTaskPayload,
     storage: ReturnType<typeof createStorageProvider>,
     mock: boolean,
-  ) {
+  ): Promise<void> {
     const { submissionId } = task;
     let priorStatus: SubmissionStatus | undefined;
     try {

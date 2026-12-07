@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import * as styles from './MarkdownContent.module.scss';
+import styles from './MarkdownContent.module.scss';
 
 type Props = {
   content?: string | null;
@@ -10,7 +10,7 @@ type Props = {
   resolveAssetSrc?: (src: string) => string;
 };
 
-export function MarkdownContent({ content, className, resolveAssetSrc }: Props) {
+export function MarkdownContent({ content, className, resolveAssetSrc }: Props): ReactNode | null {
   const components = useMemo(
     () => ({
       img: ({
@@ -21,7 +21,7 @@ export function MarkdownContent({ content, className, resolveAssetSrc }: Props) 
         src?: string;
         alt?: string;
         title?: string;
-      }) => {
+      }): ReactNode => {
         const resolved = src
           ? (resolveAssetSrc ? resolveAssetSrc(src) : src)
           : undefined;

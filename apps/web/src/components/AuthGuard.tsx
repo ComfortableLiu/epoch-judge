@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { getToken, isTokenUsable } from '../api/client';
 
@@ -7,7 +8,7 @@ export function AuthGuard({
 }: {
   children: React.ReactNode;
   adminOnly?: boolean;
-}) {
+}): ReactNode {
   const location = useLocation();
   const token = getToken();
 

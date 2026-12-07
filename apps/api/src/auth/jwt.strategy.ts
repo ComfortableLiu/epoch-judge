@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { JwtPayload } from '@epoch-judge/shared';
+import type { Role } from '@epoch-judge/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { t } from '../common/messages';
 
@@ -18,7 +19,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload) {
+  async validate(payload: JwtPayload): Promise<{ id: string; username: string; role: Role; email: string | null; }> {
     const user = await this.prisma.client.user.findUnique({
       where: { id: payload.sub },
     });

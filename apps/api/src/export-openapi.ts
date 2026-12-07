@@ -9,7 +9,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AppModule } from './app.module';
 
-async function exportOpenApi() {
+async function exportOpenApi(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: false });
 
   const config = new DocumentBuilder()
@@ -38,9 +38,10 @@ async function exportOpenApi() {
   console.log(`OpenAPI spec exported to ${outPath}`);
 
   await app.close();
+  process.exit(0);
 }
 
-exportOpenApi().catch((err) => {
+exportOpenApi().catch((err: unknown) => {
   console.error(err);
   process.exit(1);
 });

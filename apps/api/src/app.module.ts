@@ -2,7 +2,11 @@ import { findMonorepoEnvPath } from '@epoch-judge/shared';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import {
+  ThrottlerModule,
+  ThrottlerGuard,
+  type ThrottlerModuleOptions,
+} from '@nestjs/throttler';
 import { createThrottleConfig } from './common/throttle.config';
 import { AdminModule } from './admin/admin.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
@@ -33,7 +37,8 @@ import { UsersModule } from './users/users.module';
     }),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => createThrottleConfig(config),
+      useFactory: (config: ConfigService): ThrottlerModuleOptions =>
+        createThrottleConfig(config),
     }),
     PrismaModule,
     RedisModule,

@@ -1,10 +1,12 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type Query } from '@tanstack/react-query';
 import { Card, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api, getToken, isTokenUsable } from '../api/client';
+import { getToken, isTokenUsable } from '../api/client';
+import { listSubmissions } from '../api/submissions';
+import type { SubmissionListItemResponse, SubmissionListResponse } from '@epoch-judge/shared';
 import { formatEntityId } from '../lib/format-entity-id';
 import {
   hasPendingSubmissions,
@@ -12,40 +14,23 @@ import {
 } from '../lib/submission-status-ui';
 import { SubmissionListSkeleton } from '../components/skeleton';
 
-type SubmissionRow = {
-  number: number;
-  status: string;
-  language: string;
-  score: number | null;
-  createdAt: string;
-  problem: { number: number; title: string };
-  user: { username: string; displayName: string | null };
-};
-
-type PaginatedResponse = {
-  data: SubmissionRow[];
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-};
+type SubmissionRow = SubmissionListItemResponse;
+type PaginatedResponse = SubmissionListResponse;
 
 const POLL_MS = 2000;
 
-export function SubmissionsPage() {
+export function SubmissionsPage(): ReactNode {
   const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
 
   const { data, isPending } = useQuery({
     queryKey: ['submissions', page, limit],
-    queryFn: () => api<PaginatedResponse>(`/submissions?page=${page}&limit=${limit}`),
+    queryFn: (): Promise<SubmissionListResponse> => listSubmissions(page, limit),
     enabled: isTokenUsable(getToken()),
     placeholderData: keepPreviousData,
-    refetchInterval: (query) =>
-      hasPendingSubmissions(query.state.data?.data) ? POLL_MS : false,
+    refetchInterval: (query: Query<SubmissionListResponse, Error, SubmissionListResponse, (string | number)[]>): number | undefined =>
+      hasPendingSubmissions(query.state.data?.data) ? POLL_MS : undefined,
     refetchIntervalInBackground: true,
   });
 
@@ -56,7 +41,7 @@ export function SubmissionsPage() {
         dataIndex: 'number',
         key: 'number',
         width: 120,
-        render: (number: number) => (
+        render: (number: number): ReactNode => (
           <Link to={`/submissions/${number}`}>
             {formatEntityId(number)}
           </Link>
@@ -65,7 +50,7 @@ export function SubmissionsPage() {
       {
         title: t('submissions.colProblem'),
         key: 'problem',
-        render: (_, row) => (
+        render: (_: unknown, row: SubmissionRow): ReactNode => (
           <Link to={`/problems/${row.problem.number}`}>
             {formatEntityId(row.problem.number)} {row.problem.title}
           </Link>
@@ -75,14 +60,14 @@ export function SubmissionsPage() {
         title: t('submissions.colUser'),
         key: 'user',
         width: 120,
-        render: (_, row) => row.user.displayName ?? row.user.username,
+        render: (_: unknown, row: SubmissionRow): string => row.user.displayName ?? row.user.username,
       },
       {
         title: t('submissions.colStatus'),
         dataIndex: 'status',
         key: 'status',
         width: 160,
-        render: (status: string) => (
+        render: (status: string): ReactNode => (
           <Tag color={submissionStatusColor(status)}>
             {t(`submissionStatus.${status}`, { defaultValue: status })}
           </Tag>
@@ -100,7 +85,7 @@ export function SubmissionsPage() {
         key: 'score',
         width: 80,
         align: 'right',
-        render: (score: number | null) =>
+        render: (score: number | null): ReactNode =>
           score != null ? score : <Typography.Text type="secondary">—</Typography.Text>,
       },
       {
@@ -108,7 +93,7 @@ export function SubmissionsPage() {
         dataIndex: 'createdAt',
         key: 'createdAt',
         width: 180,
-        render: (createdAt: string) => new Date(createdAt).toLocaleString(),
+        render: (createdAt: string): string => new Date(createdAt).toLocaleString(),
       },
     ],
     [t],
@@ -130,11 +115,11 @@ export function SubmissionsPage() {
           total: data?.pagination.total ?? 0,
           showSizeChanger: true,
           pageSizeOptions: ['10', '20', '50'],
-          onChange: (newPage, newLimit) => {
+          onChange: (newPage: number, newLimit: number): void => {
             setPage(newPage);
             setLimit(newLimit);
           },
-          showTotal: (total, range) =>
+          showTotal: (total: number, range: [number, number]): string =>
             t('submissions.paginationTotal', {
               defaultValue: `${range[0]}-${range[1]} of ${total}`,
               start: range[0],

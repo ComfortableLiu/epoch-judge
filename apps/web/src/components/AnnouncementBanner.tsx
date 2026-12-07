@@ -1,18 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Space } from 'antd';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { getActiveAnnouncements } from '../api/announcements';
+import type { AnnouncementResponse } from '@epoch-judge/shared';
 
-interface Announcement {
-  id: string;
-  title: string;
-  content: string;
-  isPinned: boolean;
-  startsAt: string | null;
-  endsAt: string | null;
-  createdAt: string;
-}
+type Announcement = AnnouncementResponse;
 
 const DISMISSED_KEY = 'dismissed_announcements';
 
@@ -25,17 +18,17 @@ function getDismissedIds(): Set<string> {
   }
 }
 
-function dismissId(id: string) {
+function dismissId(id: string): void {
   const dismissed = getDismissedIds();
   dismissed.add(id);
   localStorage.setItem(DISMISSED_KEY, JSON.stringify([...dismissed]));
 }
 
-export function AnnouncementBanner() {
+export function AnnouncementBanner(): ReactNode {
   const { t } = useTranslation();
   const { data: announcements } = useQuery({
     queryKey: ['announcements-active'],
-    queryFn: () => api<Announcement[]>('/announcements/active'),
+    queryFn: getActiveAnnouncements,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
@@ -54,7 +47,7 @@ export function AnnouncementBanner() {
   const displayed = expanded ? visible : visible.slice(0, 1);
   const hasMore = visible.length > 1;
 
-  const handleDismiss = (id: string) => {
+  const handleDismiss = (id: string): void => {
     dismissId(id);
     setDismissed(new Set(getDismissedIds()));
   };
@@ -67,7 +60,7 @@ export function AnnouncementBanner() {
           type={a.isPinned ? 'warning' : 'info'}
           showIcon
           closable
-          onClose={() => handleDismiss(a.id)}
+          onClose={(): void => handleDismiss(a.id)}
           message={<strong>{a.isPinned ? '📌 ' : ''}{a.title}</strong>}
           description={a.content}
         />
@@ -76,7 +69,7 @@ export function AnnouncementBanner() {
         <Button
           type="link"
           size="small"
-          onClick={() => setExpanded(!expanded)}
+          onClick={(): void => setExpanded(!expanded)}
           style={{ padding: 0 }}
         >
           {expanded

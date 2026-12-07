@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Space, Select, Spin } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { listDiscussions } from '../../api/discussions';
+import type { DiscussionListResponse, DiscussionResponse } from '@epoch-judge/shared';
 import { PostForm } from './PostForm';
 import { PostList } from './PostList';
 import { useAuth } from '../../hooks/useAuth';
@@ -12,29 +13,10 @@ type Props = {
   problemNumber: number;
 };
 
-type Discussion = {
-  id: string;
-  problemId: string;
-  userId: string;
-  type: 'QUESTION' | 'SOLUTION';
-  title: string;
-  content: string;
-  isPinned: boolean;
-  createdAt: string;
-  updatedAt: string;
-  user: { id: string; username: string; displayName: string | null };
-  replyCount: number;
-  voteCount: number;
-};
+type Discussion = DiscussionResponse;
+type DiscussionsResponse = DiscussionListResponse;
 
-type DiscussionsResponse = {
-  items: Discussion[];
-  total: number;
-  page: number;
-  limit: number;
-};
-
-export function DiscussionTab({ problemNumber }: Props) {
+export function DiscussionTab({ problemNumber }: Props): ReactNode {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
@@ -43,8 +25,8 @@ export function DiscussionTab({ problemNumber }: Props) {
 
   const { data, isLoading, refetch } = useQuery<DiscussionsResponse>({
     queryKey: ['discussions', problemNumber, page, sort],
-    queryFn: () =>
-      api(`/discussions/problems/${problemNumber}?page=${page}&sort=${sort}`),
+    queryFn: (): Promise<DiscussionListResponse> =>
+      listDiscussions(problemNumber, page, sort),
   });
 
   return (
@@ -53,7 +35,7 @@ export function DiscussionTab({ problemNumber }: Props) {
         <Space>
           <Select
             value={sort}
-            onChange={(v) => {
+            onChange={(v: 'latest' | 'popular'): void => {
               setSort(v);
               setPage(1);
             }}
@@ -68,7 +50,7 @@ export function DiscussionTab({ problemNumber }: Props) {
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            onClick={() => setShowForm(!showForm)}
+            onClick={(): void => setShowForm(!showForm)}
           >
             {t('discussions.newPost')}
           </Button>
@@ -79,11 +61,11 @@ export function DiscussionTab({ problemNumber }: Props) {
         <div style={{ marginBottom: 16 }}>
           <PostForm
             problemNumber={problemNumber}
-            onSuccess={() => {
+            onSuccess={(): void => {
               setShowForm(false);
               refetch();
             }}
-            onCancel={() => setShowForm(false)}
+            onCancel={(): void => setShowForm(false)}
           />
         </div>
       )}

@@ -13,18 +13,38 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@epoch-judge/db';
+import type {
+  AdminUserResponse,
+  OkResponse,
+  ResetPasswordResponse,
+  SolvedProblemsPageResponse,
+  UserImportResponse,
+  UserProfileResponse,
+  UserStatsResponse,
+} from '@epoch-judge/shared';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
+import { OkResponseDto } from '../common/api-responses.dto';
 import {
   AdminCreateUserDto,
   AdminUpdateUserDto,
   ChangePasswordDto,
   UpdateProfileDto,
 } from './users.dto';
-import { SolvedProblemsQueryDto } from './users-stats.dto';
+import {
+  SolvedProblemsPageDto,
+  SolvedProblemsQueryDto,
+  UserStatsResponseDto,
+} from './users-stats.dto';
+import {
+  AdminUserResponseDto,
+  ResetPasswordResponseDto,
+  UserImportResponseDto,
+  UserProfileResponseDto,
+} from './users-responses.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('users')
@@ -35,41 +55,49 @@ export class UsersController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('me')
-  me(@Req() req: { user: { id: string } }) {
+  @ApiOkResponse({ type: UserProfileResponseDto })
+  me(@Req() req: { user: { id: string } }): Promise<UserProfileResponse> {
     return this.users.getProfile(req.user.id);
   }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('me')
-  updateMe(@Req() req: { user: { id: string } }, @Body() dto: UpdateProfileDto) {
+  @ApiOkResponse({ type: UserProfileResponseDto })
+  updateMe(
+    @Req() req: { user: { id: string } },
+    @Body() dto: UpdateProfileDto,
+  ): Promise<UserProfileResponse> {
     return this.users.updateProfile(req.user.id, dto);
   }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch('me/password')
+  @ApiOkResponse({ type: OkResponseDto })
   changePassword(
     @Req() req: { user: { id: string } },
     @Body() dto: ChangePasswordDto,
-  ) {
+  ): Promise<OkResponse> {
     return this.users.changePassword(req.user.id, dto);
   }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('me/stats')
-  myStats(@Req() req: { user: { id: string } }) {
+  @ApiOkResponse({ type: UserStatsResponseDto })
+  myStats(@Req() req: { user: { id: string } }): Promise<UserStatsResponse> {
     return this.users.getMyStats(req.user.id);
   }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('me/stats/solved-problems')
+  @ApiOkResponse({ type: SolvedProblemsPageDto })
   mySolvedProblems(
     @Req() req: { user: { id: string } },
     @Query() query: SolvedProblemsQueryDto,
-  ) {
+  ): Promise<SolvedProblemsPageResponse> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
     return this.users.listMySolvedProblems(req.user.id, page, pageSize);
@@ -79,7 +107,8 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Get()
-  list() {
+  @ApiOkResponse({ type: [AdminUserResponseDto] })
+  list(): Promise<AdminUserResponse[]> {
     return this.users.listUsers();
   }
 
@@ -87,7 +116,8 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Post()
-  create(@Body() dto: AdminCreateUserDto) {
+  @ApiCreatedResponse({ type: AdminUserResponseDto })
+  create(@Body() dto: AdminCreateUserDto): Promise<AdminUserResponse> {
     return this.users.createUser(dto);
   }
 
@@ -95,7 +125,11 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: AdminUpdateUserDto) {
+  @ApiOkResponse({ type: AdminUserResponseDto })
+  update(
+    @Param('id') id: string,
+    @Body() dto: AdminUpdateUserDto,
+  ): Promise<AdminUserResponse> {
     return this.users.updateUser(id, dto);
   }
 
@@ -103,10 +137,11 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Post(':id/reset-password')
+  @ApiCreatedResponse({ type: ResetPasswordResponseDto })
   resetPassword(
     @Req() req: { user: { id: string } },
     @Param('id') id: string,
-  ) {
+  ): Promise<ResetPasswordResponse> {
     return this.users.resetPasswordByAdmin(id, req.user.id);
   }
 
@@ -114,7 +149,11 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Delete(':id')
-  remove(@Req() req: { user: { id: string } }, @Param('id') id: string) {
+  @ApiOkResponse({ type: OkResponseDto })
+  remove(
+    @Req() req: { user: { id: string } },
+    @Param('id') id: string,
+  ): Promise<OkResponse> {
     return this.users.deleteUser(id, req.user.id);
   }
 
@@ -123,7 +162,10 @@ export class UsersController {
   @Roles(Role.ADMIN)
   @Post('import')
   @UseInterceptors(FileInterceptor('file'))
-  async importCsv(@UploadedFile() file?: Express.Multer.File) {
+  @ApiCreatedResponse({ type: UserImportResponseDto })
+  async importCsv(
+    @UploadedFile() file?: Express.Multer.File,
+  ): Promise<UserImportResponse> {
     const text = file?.buffer?.toString('utf-8') ?? '';
     const lines = text.split(/\r?\n/).filter(Boolean);
     const header = lines.shift()?.split(',').map((h) => h.trim()) ?? [];

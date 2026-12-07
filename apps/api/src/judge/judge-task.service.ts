@@ -54,7 +54,7 @@ export class JudgeTaskService {
     submissionId: string,
     testcases: ProblemWithTestcases['testcases'],
     existing: { id: string; testcaseId: string }[],
-  ) {
+  ): Promise<void> {
     const testcaseIds = new Set(testcases.map((tc) => tc.id));
     const stale = existing.filter((r) => !testcaseIds.has(r.testcaseId));
     if (stale.length) {
@@ -77,7 +77,7 @@ export class JudgeTaskService {
     }
   }
 
-  async resetTestcaseResults(submissionId: string) {
+  async resetTestcaseResults(submissionId: string): Promise<void> {
     await this.prisma.client.submissionTestcaseResult.updateMany({
       where: { submissionId },
       data: {
@@ -119,7 +119,7 @@ export class JudgeTaskService {
       clearScore?: boolean;
       rejudgeMeta?: { rejudgeCount: number; lastRejudgedAt: Date };
     },
-  ) {
+  ): Promise<void> {
     await this.syncTestcaseResults(sub.id, sub.problem.testcases, sub.testcaseResults);
     await this.resetTestcaseResults(sub.id);
 
@@ -148,7 +148,7 @@ export class JudgeTaskService {
   }
 
   /** 新提交入队（测例行已创建，仅重置为 PENDING 并入队） */
-  async enqueueNewSubmission(submissionId: string) {
+  async enqueueNewSubmission(submissionId: string): Promise<void> {
     const sub = await this.loadSubmission(submissionId);
     await this.enqueuePrepared(sub, {
       queueStatus: SubmissionStatus.QUEUED,
@@ -157,7 +157,7 @@ export class JudgeTaskService {
   }
 
   /** 重判终态提交 */
-  async enqueueRejudge(submissionId: string) {
+  async enqueueRejudge(submissionId: string): Promise<void> {
     const sub = await this.loadSubmission(submissionId);
     const nextRejudgeCount = sub.rejudgeCount + 1;
     await this.enqueuePrepared(sub, {
@@ -172,7 +172,7 @@ export class JudgeTaskService {
   }
 
   /** 恢复未终态提交（启动时或异常中断后） */
-  async recoverSubmission(submissionId: string) {
+  async recoverSubmission(submissionId: string): Promise<void> {
     const sub = await this.loadSubmission(submissionId);
     const isRejudge =
       sub.status === SubmissionStatus.REJUDGE_QUEUED ||

@@ -12,7 +12,7 @@ export class RedisService implements OnModuleDestroy {
     this.subscriber = createRedisClient({ maxRetriesPerRequest: 3 });
   }
 
-  async onModuleDestroy() {
+  async onModuleDestroy(): Promise<void> {
     await this.client.quit();
     await this.subscriber.quit();
   }

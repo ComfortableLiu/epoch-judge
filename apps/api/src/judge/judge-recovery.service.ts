@@ -15,14 +15,14 @@ export class JudgeRecoveryService implements OnModuleInit {
     private readonly config: ConfigService,
   ) {}
 
-  onModuleInit() {
+  onModuleInit(): void {
     const enabled =
       this.config.get('JUDGE_RECOVER_ON_STARTUP', 'true') !== 'false';
     if (!enabled) {
       this.logger.log('Startup judge recovery disabled (JUDGE_RECOVER_ON_STARTUP=false)');
       return;
     }
-    void this.recoverStuckSubmissions().catch((e) => {
+    void this.recoverStuckSubmissions().catch((e: unknown) => {
       this.logger.error(
         'Startup judge recovery failed',
         e instanceof Error ? e.stack : String(e),
@@ -30,7 +30,7 @@ export class JudgeRecoveryService implements OnModuleInit {
     });
   }
 
-  async recoverStuckSubmissions() {
+  async recoverStuckSubmissions(): Promise<void> {
     const terminal = Object.values(SubmissionStatus).filter((s) =>
       isSubmissionTerminal(s),
     ) as SubmissionStatus[];

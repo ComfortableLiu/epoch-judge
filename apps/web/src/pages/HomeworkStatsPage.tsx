@@ -1,40 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card, Col, Descriptions, Row, Space, Statistic, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { getHomeworkStats } from '../api/homework';
+import type { HomeworkStatsResponse, HomeworkStudentStatsResponse } from '@epoch-judge/shared';
 
-interface HomeworkStats {
-  homeworkId: string;
-  title: string;
-  deadline: string;
-  className: string;
-  totalProblems: number;
-  totalMembers: number;
-  totalSubmissions: number;
-  avgCompletionRate: number;
-  notSubmittedCount: number;
-  notSubmitted: { userId: string; username: string; displayName: string | null }[];
-  students: {
-    userId: string;
-    username: string;
-    displayName: string | null;
-    completedProblems: number;
-    totalProblems: number;
-    completionRate: number;
-  }[];
-  problems: { id: string; number: number; title: string }[];
-}
+type HomeworkStats = HomeworkStatsResponse;
 
-export function HomeworkStatsPage() {
+export function HomeworkStatsPage(): ReactNode | null {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
 
   const { data, isLoading } = useQuery({
     queryKey: ['homework', id, 'stats'],
-    queryFn: () => api<HomeworkStats>(`/homework/${id}/stats`),
+    queryFn: (): Promise<HomeworkStatsResponse> => getHomeworkStats(id!),
     enabled: !!id,
   });
 
@@ -43,19 +24,19 @@ export function HomeworkStatsPage() {
       {
         title: t('homework.student'),
         key: 'student',
-        render: (_, row) => row.displayName || row.username,
+        render: (_: unknown, row: HomeworkStudentStatsResponse): string => row.displayName || row.username,
       },
       {
         title: t('homework.completed'),
         key: 'completed',
         width: 120,
-        render: (_, row) => `${row.completedProblems}/${row.totalProblems}`,
+        render: (_: unknown, row: HomeworkStudentStatsResponse): string => `${row.completedProblems}/${row.totalProblems}`,
       },
       {
         title: t('homework.completionRate'),
         key: 'rate',
         width: 120,
-        render: (_, row) => (
+        render: (_: unknown, row: HomeworkStudentStatsResponse): ReactNode => (
           <Tag color={row.completionRate >= 80 ? 'success' : row.completionRate >= 50 ? 'warning' : 'error'}>
             {row.completionRate}%
           </Tag>
@@ -125,7 +106,7 @@ export function HomeworkStatsPage() {
             rowKey="userId"
             columns={[
               { title: t('classes.colUsername'), dataIndex: 'username', key: 'username' },
-              { title: t('classes.colDisplayName'), dataIndex: 'displayName', key: 'displayName', render: (v: string | null) => v || '—' },
+              { title: t('classes.colDisplayName'), dataIndex: 'displayName', key: 'displayName', render: (v: string | null): string => v || '—' },
             ]}
             pagination={false}
             size="small"

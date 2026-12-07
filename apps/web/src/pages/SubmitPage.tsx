@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Select } from 'antd';
 import { appMessage } from '../lib/app-message';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { createSubmission, type CreateSubmissionRequest } from '../api/submissions';
+import { getSubmitContext } from '../api/problems';
+import type { CreateSubmissionResponse, JudgeModeValue, LanguageValue, SubmitContextResponse } from '@epoch-judge/shared';
 import { CodeEditor } from '../components/CodeEditor';
 import { useBreadcrumbLabel } from '../contexts/BreadcrumbContext';
 
@@ -28,16 +30,9 @@ public class Main {
   KOTLIN: 'fun main() {\n\tval (a, b) = readLine()!!.split(" ").map { it.toInt() }\n\tprintln(a + b)\n}\n',
 };
 
-type SubmitContext = {
-  problemId: string;
-  title: string;
-  judgeMode: string;
-  judgeModeLocked: boolean;
-  language: string;
-  contest?: { id: string; title: string; judgeMode: string };
-};
+type SubmitContext = SubmitContextResponse;
 
-export function SubmitPage() {
+export function SubmitPage(): ReactNode {
   const { number } = useParams();
   const [searchParams] = useSearchParams();
   const contestId = searchParams.get('contestId') ?? undefined;
@@ -47,10 +42,7 @@ export function SubmitPage() {
 
   const ctx = useQuery({
     queryKey: ['submit-context', number, contestId],
-    queryFn: () => {
-      const q = contestId ? `?contestId=${encodeURIComponent(contestId)}` : '';
-      return api<SubmitContext>(`/problems/${number}/submit-context${q}`);
-    },
+    queryFn: (): Promise<SubmitContextResponse> => getSubmitContext(number!, contestId),
     enabled: Boolean(number),
   });
 
@@ -67,19 +59,11 @@ export function SubmitPage() {
   }, [ctx.data, form]);
 
   const mutate = useMutation({
-    mutationFn: (body: {
-      problemId: string;
-      language: string;
-      judgeMode: string;
-      sourceCode: string;
-      contestId?: string;
-    }) =>
-      api<{ number: number }>('/submissions', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      }),
-    onSuccess: (res) => nav(`/submissions/${res.number}`),
-    onError: (e) => appMessage.error(e instanceof Error ? e.message : 'Error'),
+    mutationFn: (body: CreateSubmissionRequest): Promise<CreateSubmissionResponse> => createSubmission(body),
+    onSuccess: (res: CreateSubmissionResponse): void => {
+      nav(`/submissions/${res.number}`);
+    },
+    onError: (e: Error): unknown => appMessage.error(e instanceof Error ? e.message : 'Error'),
   });
 
   const language = Form.useWatch('language', form) ?? 'PYTHON';
@@ -111,7 +95,7 @@ export function SubmitPage() {
           judgeMode: 'ACM',
           sourceCode: TEMPLATES.PYTHON,
         }}
-        onFinish={(v) =>
+        onFinish={(v: { language: LanguageValue; judgeMode: JudgeModeValue; sourceCode: string }): void =>
           mutate.mutate({
             problemId: ctx.data!.problemId,
             language: v.language,
@@ -124,7 +108,7 @@ export function SubmitPage() {
         <Form.Item name="language" label={t('submit.language')}>
           <Select
             options={LANGS.map((l) => ({ value: l, label: l }))}
-            onChange={(l) => form.setFieldValue('sourceCode', TEMPLATES[l] ?? '')}
+            onChange={(l: LanguageValue): void => form.setFieldValue('sourceCode', TEMPLATES[l] ?? '')}
           />
         </Form.Item>
         <Form.Item
@@ -144,7 +128,7 @@ export function SubmitPage() {
           <CodeEditor
             language={language}
             value={sourceCode}
-            onChange={(v) => form.setFieldValue('sourceCode', v)}
+            onChange={(v: string): void => form.setFieldValue('sourceCode', v)}
           />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={mutate.isPending}>

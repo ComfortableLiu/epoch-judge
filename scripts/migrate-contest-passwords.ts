@@ -16,7 +16,7 @@ import { prisma } from '@epoch-judge/db';
 const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS ?? 10);
 const BCRYPT_PREFIX = /^\$2[aby]\$/;
 
-async function main() {
+async function main(): Promise<void> {
   const contests = await prisma.contest.findMany({
     where: { accessPassword: { not: null } },
     select: { id: true, number: true, accessPassword: true },
@@ -46,7 +46,7 @@ async function main() {
 }
 
 main()
-  .catch((err) => {
+  .catch((err: unknown) => {
     console.error('Migration failed:', err);
     process.exit(1);
   })

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Card, Skeleton } from 'antd';
 
 interface TableSkeletonProps {
@@ -6,7 +7,7 @@ interface TableSkeletonProps {
   columns?: number;
 }
 
-export function TableSkeleton({ title, rows = 5, columns = 4 }: TableSkeletonProps) {
+export function TableSkeleton({ title, rows = 5, columns = 4 }: TableSkeletonProps): ReactNode {
   return (
     <Card title={title ? <Skeleton.Input active size="small" style={{ width: 120 }} /> : undefined}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

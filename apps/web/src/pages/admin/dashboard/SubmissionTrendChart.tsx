@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Card } from 'antd';
 import { Line } from '@ant-design/charts';
 
@@ -5,7 +6,7 @@ interface SubmissionTrendChartProps {
   data: { date: string; count: number }[];
 }
 
-export function SubmissionTrendChart({ data }: SubmissionTrendChartProps) {
+export function SubmissionTrendChart({ data }: SubmissionTrendChartProps): ReactNode {
   const config = {
     data,
     xField: 'date',
@@ -15,16 +16,16 @@ export function SubmissionTrendChart({ data }: SubmissionTrendChartProps) {
     xAxis: {
       label: {
         autoRotate: false,
-        formatter: (v: string) => v.slice(5), // show MM-DD
+        formatter: (v: string): string => v.slice(5), // show MM-DD
       },
     },
     yAxis: {
-      label: { formatter: (v: string) => `${v}` },
+      label: { formatter: (v: string): string => `${v}` },
       min: 0,
     },
     tooltip: {
-      title: (date: string) => date,
-      formatter: (datum: { date: string; count: number }) => ({
+      title: (date: string): string => date,
+      formatter: (datum: { date: string; count: number }): { name: string; value: number } => ({
         name: '提交量',
         value: datum.count,
       }),

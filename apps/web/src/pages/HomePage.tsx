@@ -1,8 +1,9 @@
 import { Typography, Card } from 'antd';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnnouncementBanner } from '../components/AnnouncementBanner';
 
-export function HomePage() {
+export function HomePage(): ReactNode {
   const { t } = useTranslation();
   return (
     <>

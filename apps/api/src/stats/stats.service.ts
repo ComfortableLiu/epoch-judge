@@ -3,23 +3,9 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { RedisKeys } from '@epoch-judge/redis';
+import type { PlatformStatsResponse } from '@epoch-judge/shared';
 
-export interface PlatformStats {
-  dau: number;
-  totalSubmissions: number;
-  todaySubmissions: number;
-  avgJudgeLatencyMs: number;
-  onlineJudgeNodes: number;
-  submissionTrend: { date: string; count: number }[];
-  popularProblems: {
-    problemId: string;
-    number: number;
-    title: string;
-    submissionCount: number;
-  }[];
-  languageDistribution: { language: string; count: number }[];
-  updatedAt: string;
-}
+export type PlatformStats = PlatformStatsResponse;
 
 const STATS_CACHE_TTL = 3600; // 1 hour
 

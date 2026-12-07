@@ -1,27 +1,25 @@
 import { useMutation } from '@tanstack/react-query';
 import { Button, Card, Input, message, Space, Typography } from 'antd';
-import { useState } from 'react';
+import type { MessageType } from 'antd/es/message/interface';
+import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { joinClass } from '../api/classes';
+import type { JoinClassResponse } from '@epoch-judge/shared';
 
-export function JoinClassPage() {
+export function JoinClassPage(): ReactNode {
   const { t } = useTranslation();
   const nav = useNavigate();
   const [code, setCode] = useState('');
 
   const joinMut = useMutation({
-    mutationFn: (invitationCode: string) =>
-      api<{ classId: string; name: string }>('/classes/join', {
-        method: 'POST',
-        body: JSON.stringify({ invitationCode }),
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    onSuccess: (data) => {
+    mutationFn: (invitationCode: string): Promise<JoinClassResponse> =>
+      joinClass(invitationCode),
+    onSuccess: (data: JoinClassResponse): void => {
       message.success(t('classes.joinSuccess', { name: data.name }));
       nav('/classes');
     },
-    onError: (e: Error) => message.error(e.message),
+    onError: (e: Error): MessageType => message.error(e.message),
   });
 
   return (
@@ -30,17 +28,17 @@ export function JoinClassPage() {
       <Space.Compact style={{ width: '100%' }}>
         <Input
           value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          onChange={(e: ChangeEvent<HTMLInputElement>): void => setCode(e.target.value.toUpperCase())}
           placeholder={t('classes.joinCodePlaceholder')}
           maxLength={6}
           style={{ textTransform: 'uppercase', letterSpacing: '0.2em', fontSize: '1.2em' }}
-          onPressEnter={() => code.length === 6 && joinMut.mutate(code)}
+          onPressEnter={(): void => { code.length === 6 && joinMut.mutate(code); }}
         />
         <Button
           type="primary"
           loading={joinMut.isPending}
           disabled={code.length !== 6}
-          onClick={() => joinMut.mutate(code)}
+          onClick={(): void => joinMut.mutate(code)}
         >
           {t('classes.joinTitle')}
         </Button>

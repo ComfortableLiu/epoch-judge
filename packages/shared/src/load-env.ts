@@ -5,7 +5,7 @@ import { join } from 'path';
 /**
  * 从当前工作目录向上查找仓库根目录的 `.env`（monorepo 根通常有 package.json + apps/）。
  */
-export function findMonorepoEnvPath(startDir = process.cwd()): string | undefined {
+export function findMonorepoEnvPath(startDir: string = process.cwd()): string | undefined {
   let dir = startDir;
   for (let i = 0; i < 10; i++) {
     const envFile = join(dir, '.env');

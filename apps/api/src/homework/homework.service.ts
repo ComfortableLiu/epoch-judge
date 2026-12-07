@@ -1,9 +1,11 @@
+import type { HomeworkCreateResponse, HomeworkStatsResponse } from '@epoch-judge/shared';
 import {
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role, SubmissionStatus } from '@epoch-judge/db';
+import type { HomeworkListItemResponse } from '@epoch-judge/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateHomeworkDto } from './homework.dto';
 
@@ -11,7 +13,7 @@ import { CreateHomeworkDto } from './homework.dto';
 export class HomeworkService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateHomeworkDto, userId: string, userRole: Role) {
+  async create(dto: CreateHomeworkDto, userId: string, userRole: Role): Promise<HomeworkCreateResponse> {
     const cls = await this.prisma.client.class.findUnique({
       where: { id: dto.classId },
     });
@@ -39,10 +41,28 @@ export class HomeworkService {
       },
     });
 
-    return homework;
+    return {
+      id: homework.id,
+      classId: homework.classId,
+      title: homework.title,
+      description: homework.description,
+      deadline: homework.deadline.toISOString(),
+      createdAt: homework.createdAt.toISOString(),
+      updatedAt: homework.updatedAt.toISOString(),
+      problems: homework.problems.map((problem) => ({
+        id: problem.id,
+        homeworkId: problem.homeworkId,
+        problemId: problem.problemId,
+        ordinal: problem.ordinal,
+      })),
+    };
   }
 
-  async list(userId: string, userRole: Role, classId?: string) {
+  async list(
+    userId: string,
+    userRole: Role,
+    classId?: string,
+  ): Promise<HomeworkListItemResponse[]> {
     const isTeacher =
       userRole === Role.ADMIN || userRole === Role.PROBLEM_EDITOR;
 
@@ -80,7 +100,7 @@ export class HomeworkService {
     return this.listForStudent(classIds, userId);
   }
 
-  private async listForClass(classId: string) {
+  private async listForClass(classId: string): Promise<HomeworkListItemResponse[]> {
     const homeworks = await this.prisma.client.homework.findMany({
       where: { classId },
       orderBy: { createdAt: 'desc' },
@@ -100,25 +120,33 @@ export class HomeworkService {
       id: h.id,
       title: h.title,
       description: h.description,
-      deadline: h.deadline,
-      createdAt: h.createdAt,
+      deadline: h.deadline.toISOString(),
+      createdAt: h.createdAt.toISOString(),
       className: h.class.name,
       classId: h.class.id,
       problemCount: h._count.problems,
+      completedProblems: null,
       problems: h.problems.map((p) => ({
         id: p.problem.id,
         number: p.problem.number,
         title: p.problem.title,
+        completed: null,
       })),
     }));
   }
 
-  private async listForClasses(classIds: string[]) {
+  private async listForClasses(classIds: string[]): Promise<HomeworkListItemResponse[]> {
     const homeworks = await this.prisma.client.homework.findMany({
       where: { classId: { in: classIds } },
       orderBy: { createdAt: 'desc' },
       include: {
         class: { select: { id: true, name: true } },
+        problems: {
+          orderBy: { ordinal: 'asc' },
+          include: {
+            problem: { select: { id: true, number: true, title: true } },
+          },
+        },
         _count: { select: { problems: true } },
       },
     });
@@ -127,15 +155,22 @@ export class HomeworkService {
       id: h.id,
       title: h.title,
       description: h.description,
-      deadline: h.deadline,
-      createdAt: h.createdAt,
+      deadline: h.deadline.toISOString(),
+      createdAt: h.createdAt.toISOString(),
       className: h.class.name,
       classId: h.class.id,
       problemCount: h._count.problems,
+      completedProblems: null,
+      problems: h.problems.map((p) => ({
+        id: p.problem.id,
+        number: p.problem.number,
+        title: p.problem.title,
+        completed: null,
+      })),
     }));
   }
 
-  private async listForStudent(classIds: string[], userId: string) {
+  private async listForStudent(classIds: string[], userId: string): Promise<HomeworkListItemResponse[]> {
     const homeworks = await this.prisma.client.homework.findMany({
       where: { classId: { in: classIds } },
       orderBy: { deadline: 'asc' },
@@ -184,11 +219,11 @@ export class HomeworkService {
         id: h.id,
         title: h.title,
         description: h.description,
-        deadline: h.deadline,
-        createdAt: h.createdAt,
+        deadline: h.deadline.toISOString(),
+        createdAt: h.createdAt.toISOString(),
         className: h.class.name,
         classId: h.class.id,
-        totalProblems: h.problems.length,
+        problemCount: h.problems.length,
         completedProblems: completedCount,
         problems: h.problems.map((p) => ({
           id: p.problem.id,
@@ -200,7 +235,7 @@ export class HomeworkService {
     });
   }
 
-  async getStats(homeworkId: string, userId: string, userRole: Role) {
+  async getStats(homeworkId: string, userId: string, userRole: Role): Promise<HomeworkStatsResponse> {
     const homework = await this.prisma.client.homework.findUnique({
       where: { id: homeworkId },
       include: {
@@ -296,7 +331,7 @@ export class HomeworkService {
     return {
       homeworkId: homework.id,
       title: homework.title,
-      deadline: homework.deadline,
+      deadline: homework.deadline.toISOString(),
       className: homework.class.name,
       totalProblems,
       totalMembers,

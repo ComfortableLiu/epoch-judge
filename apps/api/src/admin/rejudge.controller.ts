@@ -2,16 +2,26 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiCreatedResponse,
   ApiOperation,
-  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@epoch-judge/db';
+import type {
+  RejudgeCandidateResponse,
+  RejudgeExecuteResponse,
+  RejudgePreviewResponse,
+} from '@epoch-judge/shared';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
 import { RejudgeRequestDto } from './rejudge.dto';
 import { RejudgeService } from './rejudge.service';
+import {
+  RejudgeCandidateResponseDto,
+  RejudgeExecuteResponseDto,
+  RejudgePreviewResponseDto,
+} from './admin-responses.dto';
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -24,8 +34,10 @@ export class RejudgeController {
   @Post('candidates')
   @ApiOperation({ summary: 'List rejudge candidates' })
   @ApiBody({ type: RejudgeRequestDto })
-  @ApiResponse({ status: 200, description: 'List of submissions matching the rejudge criteria' })
-  listCandidates(@Body() body: RejudgeRequestDto) {
+  @ApiCreatedResponse({ type: [RejudgeCandidateResponseDto] })
+  listCandidates(
+    @Body() body: RejudgeRequestDto,
+  ): Promise<RejudgeCandidateResponse[]> {
     return this.rejudge.listCandidates(
       body.scope,
       body.ids,
@@ -37,8 +49,8 @@ export class RejudgeController {
   @Post('preview')
   @ApiOperation({ summary: 'Preview rejudge impact' })
   @ApiBody({ type: RejudgeRequestDto })
-  @ApiResponse({ status: 200, description: 'Preview of affected submissions' })
-  preview(@Body() body: RejudgeRequestDto) {
+  @ApiCreatedResponse({ type: RejudgePreviewResponseDto })
+  preview(@Body() body: RejudgeRequestDto): Promise<RejudgePreviewResponse> {
     return this.rejudge.preview(
       body.scope,
       body.ids,
@@ -50,8 +62,8 @@ export class RejudgeController {
   @Post()
   @ApiOperation({ summary: 'Execute rejudge', description: 'Rejudge all submissions matching the criteria. This is an async operation.' })
   @ApiBody({ type: RejudgeRequestDto })
-  @ApiResponse({ status: 200, description: 'Rejudge initiated' })
-  execute(@Body() body: RejudgeRequestDto) {
+  @ApiCreatedResponse({ type: RejudgeExecuteResponseDto })
+  execute(@Body() body: RejudgeRequestDto): Promise<RejudgeExecuteResponse> {
     return this.rejudge.execute(
       body.scope,
       body.ids,

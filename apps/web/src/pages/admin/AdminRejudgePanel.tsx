@@ -9,10 +9,14 @@ import {
   Table,
   Tag,
   Typography,
+  type RadioChangeEvent,
 } from 'antd';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type Key, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../api/client';
+import { executeRejudge, listRejudgeCandidates, previewRejudge } from '../../api/admin';
+import { listProblems } from '../../api/problems';
+import { listAdminContests } from '../../api/contests';
+import type { ProblemListItemResponse, RejudgeCandidateResponse, RejudgeExecuteResponse, RejudgePreviewResponse } from '@epoch-judge/shared';
 import { appMessage } from '../../lib/app-message';
 import {
   TERMINAL_SUBMISSION_STATUSES,
@@ -22,33 +26,15 @@ import { useTranslation } from 'react-i18next';
 
 type RejudgeScope = 'problem' | 'submission' | 'contest';
 
-type CandidateRow = {
-  id: string;
-  status: string;
-  language: string;
-  score: number | null;
-  createdAt: string;
-  problemId: string;
-  contestId: string | null;
-  problem: { number: number; title: string };
-  user: { username: string; displayName: string | null };
-};
+type CandidateRow = RejudgeCandidateResponse;
 
 type ProblemOption = { id: string; number: number; title: string };
 type ContestOption = { id: string; number: number; title: string };
 
-type PreviewResult = {
-  eligibleCount: number;
-  skipped: { submissionId: string; reason: string }[];
-  sampleIds: string[];
-};
+type PreviewResult = RejudgePreviewResponse;
+type ExecuteResult = RejudgeExecuteResponse;
 
-type ExecuteResult = {
-  queued: number;
-  skipped: { submissionId: string; reason: string }[];
-};
-
-export function AdminRejudgePanel() {
+export function AdminRejudgePanel(): ReactNode {
   const { t } = useTranslation();
   const [scope, setScope] = useState<RejudgeScope>('submission');
   const [scopeIds, setScopeIds] = useState<string[]>([]);
@@ -58,12 +44,12 @@ export function AdminRejudgePanel() {
 
   const problems = useQuery({
     queryKey: ['admin-problems'],
-    queryFn: () => api<ProblemOption[]>('/problems?all=1'),
+    queryFn: (): Promise<ProblemListItemResponse[]> => listProblems('?all=1'),
   });
 
   const contests = useQuery({
     queryKey: ['admin-contests'],
-    queryFn: () => api<ContestOption[]>('/admin/contests'),
+    queryFn: listAdminContests,
   });
 
   const requestBody = useMemo(
@@ -86,14 +72,11 @@ export function AdminRejudgePanel() {
 
   const candidates = useQuery({
     queryKey: ['rejudge-candidates', scope, scopeIds, statusFilter],
-    queryFn: () =>
-      api<CandidateRow[]>('/admin/rejudge/candidates', {
-        method: 'POST',
-        body: JSON.stringify({
-          scope,
-          ids: scope === 'submission' ? [] : scopeIds,
-          statuses: statusFilter.length ? statusFilter : undefined,
-        }),
+    queryFn: (): Promise<RejudgeCandidateResponse[]> =>
+      listRejudgeCandidates({
+        scope,
+        ids: scope === 'submission' ? [] : scopeIds,
+        statuses: statusFilter.length ? statusFilter : undefined,
       }),
     enabled:
       scope === 'submission' ||
@@ -102,12 +85,9 @@ export function AdminRejudgePanel() {
   });
 
   const preview = useMutation({
-    mutationFn: () =>
-      api<PreviewResult>('/admin/rejudge/preview', {
-        method: 'POST',
-        body: JSON.stringify(requestBody),
-      }),
-    onSuccess: (data) => {
+    mutationFn: (): Promise<RejudgePreviewResponse> =>
+      previewRejudge(requestBody),
+    onSuccess: (data: RejudgePreviewResponse): void => {
       appMessage.info(
         t('admin.rejudge.previewResult', {
           eligible: data.eligibleCount,
@@ -115,21 +95,18 @@ export function AdminRejudgePanel() {
         }),
       );
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const execute = useMutation({
-    mutationFn: () =>
-      api<ExecuteResult>('/admin/rejudge', {
-        method: 'POST',
-        body: JSON.stringify(requestBody),
-      }),
-    onSuccess: (data) => {
+    mutationFn: (): Promise<RejudgeExecuteResponse> =>
+      executeRejudge(requestBody),
+    onSuccess: (data: RejudgeExecuteResponse): void => {
       setLastResult(data);
       appMessage.success(t('admin.rejudge.queued', { count: data.queued }));
       void candidates.refetch();
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const tableData = candidates.data ?? [];
@@ -138,14 +115,14 @@ export function AdminRejudgePanel() {
       ? selectedRowKeys.length > 0
       : scopeIds.length > 0;
 
-  const formatStatus = (status: string) =>
+  const formatStatus = (status: string): string =>
     t(`submissionStatus.${status}`, { defaultValue: status });
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Radio.Group
         value={scope}
-        onChange={(e) => {
+        onChange={(e: RadioChangeEvent): void => {
           setScope(e.target.value as RejudgeScope);
           setScopeIds([]);
           setSelectedRowKeys([]);
@@ -171,7 +148,7 @@ export function AdminRejudgePanel() {
             label: `#${p.number} ${p.title}`,
           }))}
           value={scopeIds}
-          onChange={(v) => {
+          onChange={(v: string[]): void => {
             setScopeIds(v);
             setSelectedRowKeys([]);
           }}
@@ -189,7 +166,7 @@ export function AdminRejudgePanel() {
             label: `#${c.number} ${c.title}`,
           }))}
           value={scopeIds}
-          onChange={(v) => {
+          onChange={(v: string[]): void => {
             setScopeIds(v);
             setSelectedRowKeys([]);
           }}
@@ -202,7 +179,7 @@ export function AdminRejudgePanel() {
         placeholder={t('admin.rejudge.statusFilter')}
         style={{ width: '100%', maxWidth: 560 }}
         value={statusFilter}
-        onChange={(v) => {
+        onChange={(v: string[]): void => {
           setStatusFilter(v);
           setSelectedRowKeys([]);
         }}
@@ -225,7 +202,7 @@ export function AdminRejudgePanel() {
         rowKey="id"
         rowSelection={{
           selectedRowKeys,
-          onChange: (keys) => setSelectedRowKeys(keys as string[]),
+          onChange: (keys: Key[]): void => setSelectedRowKeys(keys as string[]),
         }}
         pagination={{ pageSize: 20 }}
         columns={[
@@ -233,25 +210,25 @@ export function AdminRejudgePanel() {
             title: t('admin.rejudge.colId'),
             dataIndex: 'number',
             width: 120,
-            render: (num: number) => (
+            render: (num: number): ReactNode => (
               <Link to={`/submissions/${num}`}>#{num}</Link>
             ),
           },
           {
             title: t('admin.rejudge.colProblem'),
-            render: (_, row) => (
+            render: (_: unknown, row: RejudgeCandidateResponse): ReactNode => (
               <Link to={`/problems/${row.problem.number}`}>{row.problem.title}</Link>
             ),
           },
           {
             title: t('admin.rejudge.colUser'),
-            render: (_, row) =>
+            render: (_: unknown, row: RejudgeCandidateResponse): string =>
               row.user.displayName ?? row.user.username,
           },
           {
             title: t('admin.rejudge.colStatus'),
             dataIndex: 'status',
-            render: (status: string) => (
+            render: (status: string): ReactNode => (
               <Tag color={submissionStatusColor(status)}>
                 {formatStatus(status)}
               </Tag>
@@ -264,7 +241,7 @@ export function AdminRejudgePanel() {
 
       <Space>
         <Button
-          onClick={() => {
+          onClick={(): void => {
             const all = tableData.map((r) => r.id);
             setSelectedRowKeys(all);
           }}
@@ -272,11 +249,11 @@ export function AdminRejudgePanel() {
         >
           {t('admin.rejudge.selectAll')}
         </Button>
-        <Button onClick={() => setSelectedRowKeys([])}>{t('admin.rejudge.clearAll')}</Button>
+        <Button onClick={(): void => setSelectedRowKeys([])}>{t('admin.rejudge.clearAll')}</Button>
         <Button
           loading={preview.isPending}
           disabled={!canPreview}
-          onClick={() => preview.mutate()}
+          onClick={(): void => preview.mutate()}
         >
           {t('admin.rejudge.preview')}
         </Button>
@@ -285,7 +262,7 @@ export function AdminRejudgePanel() {
           danger
           loading={execute.isPending}
           disabled={!canPreview}
-          onClick={() => execute.mutate()}
+          onClick={(): void => execute.mutate()}
         >
           {t('admin.rejudge.confirm')}
         </Button>

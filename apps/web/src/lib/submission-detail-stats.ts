@@ -4,7 +4,10 @@ export type TestcaseResultRow = {
   memoryKb: number | null;
 };
 
-export function maxRuntimeStats(results: TestcaseResultRow[]) {
+export function maxRuntimeStats(results: TestcaseResultRow[]): {
+  maxTimeMs: number;
+  maxMemoryKb: number;
+} {
   return {
     maxTimeMs: results.reduce((m, r) => Math.max(m, r.timeMs ?? 0), 0),
     maxMemoryKb: results.reduce((m, r) => Math.max(m, r.memoryKb ?? 0), 0),

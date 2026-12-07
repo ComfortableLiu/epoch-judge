@@ -1,10 +1,12 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { PlatformStatsResponse } from '@epoch-judge/shared';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { Roles } from '../common/roles.decorator';
 import { Role } from '@prisma/client';
-import { StatsService, type PlatformStats } from './stats.service';
+import { StatsService } from './stats.service';
+import { PlatformStatsResponseDto } from './stats-responses.dto';
 
 @ApiTags('Stats')
 @Controller('stats')
@@ -16,7 +18,8 @@ export class StatsController {
 
   @Get()
   @ApiOperation({ summary: '获取平台统计数据（管理员）' })
-  async getStats(): Promise<PlatformStats> {
+  @ApiOkResponse({ type: PlatformStatsResponseDto })
+  async getStats(): Promise<PlatformStatsResponse> {
     return this.statsService.getStats();
   }
 }

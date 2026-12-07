@@ -1,3 +1,4 @@
+import type { ApiErrorResponse } from '@epoch-judge/shared';
 import {
   API_BASE,
   RETRY_AFTER_REFRESH,
@@ -38,7 +39,7 @@ export class ApiError extends Error {
 export async function api<T>(path: string, init?: ApiRequestInit): Promise<T> {
   await ensureFreshToken();
 
-  const doFetch = () =>
+  const doFetch = (): Promise<Response> =>
     fetch(`${API_BASE}${path}`, {
       ...init,
       headers: { ...buildAuthHeaders(), ...init?.headers },
@@ -62,9 +63,12 @@ export async function api<T>(path: string, init?: ApiRequestInit): Promise<T> {
   }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+    const err = (await res.json().catch(() => ({}))) as Partial<ApiErrorResponse>;
+    const detail = Array.isArray(err.message)
+      ? err.message.join(', ')
+      : err.message;
     const message =
-      (err as { message?: string }).message ??
+      detail ??
       (res.status === 401 ? '未登录或登录已过期，请重新登录' : res.statusText);
 
     if (res.status === 401 && !path.startsWith('/auth/')) {

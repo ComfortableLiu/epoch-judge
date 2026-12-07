@@ -1,10 +1,12 @@
 import { Button, Card, Form, Input } from 'antd';
+import type { ReactNode } from 'react';
 import { appMessage } from '../lib/app-message';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { api, setToken } from '../api/client';
+import { setToken } from '../api/client';
+import { register, type RegisterRequest } from '../api/auth';
 
-export function RegisterPage() {
+export function RegisterPage(): ReactNode {
   const { t } = useTranslation();
   const nav = useNavigate();
 
@@ -12,12 +14,9 @@ export function RegisterPage() {
     <Card title={t('nav.register')} style={{ maxWidth: 400, margin: '0 auto' }}>
       <Form
         layout="vertical"
-        onFinish={async (v) => {
+        onFinish={async (values: RegisterRequest): Promise<void> => {
           try {
-            const res = await api<{ accessToken: string }>('/auth/register', {
-              method: 'POST',
-              body: JSON.stringify(v),
-            });
+            const res = await register(values);
             setToken(res.accessToken);
             nav('/problems');
           } catch (e) {

@@ -1,12 +1,12 @@
 import { App, ConfigProvider, theme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import enUS from 'antd/locale/en_US';
-import { PropsWithChildren, useMemo } from 'react';
+import { PropsWithChildren, ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ThemeProvider, useThemeMode } from '../hooks/useThemeMode';
 import { AppMessageBridge } from './AppMessageBridge';
 
-function AntdConfig({ children }: PropsWithChildren) {
+function AntdConfig({ children }: PropsWithChildren): ReactNode {
   const { i18n } = useTranslation();
   const { resolved } = useThemeMode();
   const antdLocale = i18n.language === 'en-US' ? enUS : zhCN;
@@ -34,7 +34,7 @@ function AntdConfig({ children }: PropsWithChildren) {
   );
 }
 
-export function AppProviders({ children }: PropsWithChildren) {
+export function AppProviders({ children }: PropsWithChildren): ReactNode {
   return (
     <ThemeProvider>
       <AntdConfig>{children}</AntdConfig>

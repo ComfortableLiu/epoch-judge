@@ -1,3 +1,4 @@
+import type { AdminUserResponse, OkResponse, ResetPasswordResponse, SolvedProblemsPageResponse, UserImportResponse, UserProfileResponse, UserStatsResponse } from '@epoch-judge/shared';
 import {
   BadRequestException,
   Injectable,
@@ -41,7 +42,7 @@ function contestListStatus(
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getProfile(userId: string) {
+  async getProfile(userId: string): Promise<UserProfileResponse> {
     const user = await this.prisma.client.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException();
     return {
@@ -56,7 +57,7 @@ export class UsersService {
     };
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto) {
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<OkResponse> {
     const user = await this.prisma.client.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException();
     const ok = await bcrypt.compare(dto.currentPassword, user.passwordHash);
@@ -68,10 +69,10 @@ export class UsersService {
       where: { id: userId },
       data: { passwordHash, mustResetPassword: false },
     });
-    return { ok: true };
+    return { ok: true } as const;
   }
 
-  async resetPasswordByAdmin(id: string, actorId: string) {
+  async resetPasswordByAdmin(id: string, actorId: string): Promise<ResetPasswordResponse> {
     if (id === actorId) {
       throw new BadRequestException('Cannot reset your own password here');
     }
@@ -82,10 +83,10 @@ export class UsersService {
       where: { id },
       data: { passwordHash: placeholder, mustResetPassword: true },
     });
-    return { ok: true, username: user.username };
+    return { ok: true, username: user.username } as const;
   }
 
-  async updateProfile(userId: string, dto: UpdateProfileDto) {
+  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<UserProfileResponse> {
     const data: {
       displayName?: string | null;
       email?: string | null;
@@ -116,8 +117,8 @@ export class UsersService {
 
   async batchImport(
     rows: { username: string; email?: string; password: string }[],
-  ) {
-    const results: { username: string; ok: boolean; error?: string }[] = [];
+  ): Promise<UserImportResponse> {
+    const results: { username: string; ok: boolean; error: string | null }[] = [];
     for (const row of rows) {
       try {
         const passwordHash = await bcrypt.hash(row.password, 10);
@@ -134,7 +135,7 @@ export class UsersService {
             passwordHash,
           },
         });
-        results.push({ username: row.username, ok: true });
+        results.push({ username: row.username, ok: true, error: null });
       } catch (e) {
         results.push({
           username: row.username,
@@ -151,7 +152,7 @@ export class UsersService {
     };
   }
 
-  async createUser(dto: AdminCreateUserDto) {
+  async createUser(dto: AdminCreateUserDto): Promise<AdminUserResponse> {
     const existing = await this.prisma.client.user.findUnique({
       where: { username: dto.username },
     });
@@ -171,7 +172,7 @@ export class UsersService {
     return this.toAdminUser(user);
   }
 
-  async updateUser(id: string, dto: AdminUpdateUserDto) {
+  async updateUser(id: string, dto: AdminUpdateUserDto): Promise<AdminUserResponse> {
     const user = await this.prisma.client.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException();
 
@@ -202,7 +203,7 @@ export class UsersService {
     return this.toAdminUser(updated);
   }
 
-  async deleteUser(id: string, actorId: string) {
+  async deleteUser(id: string, actorId: string): Promise<OkResponse> {
     if (id === actorId) {
       throw new BadRequestException('Cannot delete your own account');
     }
@@ -219,7 +220,7 @@ export class UsersService {
     }
 
     await this.prisma.client.user.delete({ where: { id } });
-    return { ok: true };
+    return { ok: true } as const;
   }
 
   private toAdminUser(user: {
@@ -229,7 +230,7 @@ export class UsersService {
     displayName: string | null;
     role: Role;
     createdAt: Date;
-  }) {
+  }): AdminUserResponse {
     return {
       id: user.id,
       username: user.username,
@@ -240,7 +241,7 @@ export class UsersService {
     };
   }
 
-  async listUsers() {
+  async listUsers(): Promise<AdminUserResponse[]> {
     const users = await this.prisma.client.user.findMany({
       orderBy: { createdAt: 'desc' },
       select: {
@@ -255,7 +256,7 @@ export class UsersService {
     return users.map((u) => this.toAdminUser(u));
   }
 
-  async getMyStats(userId: string) {
+  async getMyStats(userId: string): Promise<UserStatsResponse> {
     const [totalSubmissions, verdictGroups, acceptedRows, attemptedRows, regs, contestSubRows] =
       await Promise.all([
         this.prisma.client.submission.count({ where: { userId } }),
@@ -353,7 +354,7 @@ export class UsersService {
     };
   }
 
-  async listMySolvedProblems(userId: string, page: number, pageSize: number) {
+  async listMySolvedProblems(userId: string, page: number, pageSize: number): Promise<SolvedProblemsPageResponse> {
     const acSubs = await this.prisma.client.submission.findMany({
       where: { userId, status: SubmissionStatus.ACCEPTED },
       orderBy: { createdAt: 'asc' },

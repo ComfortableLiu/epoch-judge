@@ -1,3 +1,5 @@
+import type { AuthResponse } from '@epoch-judge/shared';
+
 const API_BASE = '/api/v1';
 
 /** 距过期不足该时长则主动 refresh */
@@ -15,7 +17,7 @@ export function getToken(): string | null {
   return localStorage.getItem('epoch.token');
 }
 
-export function setToken(token: string | null) {
+export function setToken(token: string | null): void {
   if (token) localStorage.setItem('epoch.token', token);
   else localStorage.removeItem('epoch.token');
 }
@@ -47,7 +49,7 @@ function tokenNeedsProactiveRefresh(token: string): boolean {
 }
 
 /** 清除登录态并跳转登录页（保留 redirect） */
-export function clearSessionAndRedirect(message?: string) {
+export function clearSessionAndRedirect(message?: string): void {
   setToken(null);
   if (typeof window === 'undefined') return;
 
@@ -86,7 +88,7 @@ export async function tryRefreshToken(): Promise<boolean> {
           },
         });
         if (!res.ok) return false;
-        const data = (await res.json()) as { accessToken?: string };
+        const data = (await res.json()) as AuthResponse;
         if (!data.accessToken) return false;
         setToken(data.accessToken);
         return true;

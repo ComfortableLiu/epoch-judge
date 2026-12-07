@@ -1,34 +1,24 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Form, Input, message, Modal, Space, Table, Tabs, Tag, Tooltip } from 'antd';
+import type { MessageType } from 'antd/es/message/interface';
 import type { ColumnsType } from 'antd/es/table';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { api, decodeTokenPayload, getToken } from '../api/client';
+import { decodeTokenPayload, getToken } from '../api/client';
+import { createClass, getMyClasses, listClassMembers, removeClassMember } from '../api/classes';
+import type {
+  ClassMemberResponse,
+  ClassResponse,
+  ClassSummaryResponse,
+  MyClassesResponse,
+  OkResponse,
+} from '@epoch-judge/shared';
 
-interface ClassRow {
-  id: string;
-  name: string;
-  description: string;
-  invitationCode: string;
-  createdAt: string;
-  memberCount?: number;
-  homeworkCount?: number;
-}
+type ClassRow = ClassSummaryResponse;
+type MemberRow = ClassMemberResponse;
 
-interface MemberRow {
-  userId: string;
-  username: string;
-  displayName: string | null;
-  joinedAt: string;
-}
-
-interface MyClassesResponse {
-  taught: ClassRow[];
-  joined: ClassRow[];
-}
-
-export function ClassManagementPage() {
+export function ClassManagementPage(): ReactNode {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -42,20 +32,20 @@ export function ClassManagementPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['classes', 'my'],
-    queryFn: () => api<MyClassesResponse>('/classes/my'),
+    queryFn: getMyClasses,
     placeholderData: keepPreviousData,
   });
 
   const createMut = useMutation({
-    mutationFn: (values: { name: string; description?: string }) =>
-      api('/classes', { method: 'POST', body: JSON.stringify(values), headers: { 'Content-Type': 'application/json' } }),
-    onSuccess: () => {
+    mutationFn: (values: { name: string; description?: string }): Promise<ClassResponse> =>
+      createClass(values),
+    onSuccess: (): void => {
       message.success(t('common.success'));
       setCreateOpen(false);
       createForm.resetFields();
       qc.invalidateQueries({ queryKey: ['classes'] });
     },
-    onError: (e: Error) => message.error(e.message),
+    onError: (e: Error): MessageType => message.error(e.message),
   });
 
   const taughtColumns: ColumnsType<ClassRow> = useMemo(
@@ -69,11 +59,11 @@ export function ClassManagementPage() {
         dataIndex: 'invitationCode',
         key: 'code',
         width: 120,
-        render: (code: string) => (
+        render: (code: string): ReactNode => (
           <Tooltip title={t('classes.copyCode')}>
             <Tag
               style={{ cursor: 'pointer' }}
-              onClick={() => {
+              onClick={(): void => {
                 navigator.clipboard.writeText(code);
                 message.success(t('classes.copied'));
               }}
@@ -87,12 +77,12 @@ export function ClassManagementPage() {
         title: t('classes.colActions'),
         key: 'actions',
         width: 160,
-        render: (_, row) => (
+        render: (_: unknown, row: ClassRow): ReactNode => (
           <Space>
-            <Button size="small" onClick={() => setMemberModal({ classId: row.id, className: row.name })}>
+            <Button size="small" onClick={(): void => setMemberModal({ classId: row.id, className: row.name })}>
               {t('classes.viewMembers')}
             </Button>
-            <Button size="small" onClick={() => nav(`/homework?classId=${row.id}`)}>
+            <Button size="small" onClick={(): void => { nav(`/homework?classId=${row.id}`); }}>
               {t('homework.title')}
             </Button>
           </Space>
@@ -112,8 +102,8 @@ export function ClassManagementPage() {
         title: t('classes.colActions'),
         key: 'actions',
         width: 100,
-        render: (_, row) => (
-          <Button size="small" onClick={() => nav(`/homework?classId=${row.id}`)}>
+        render: (_: unknown, row: ClassRow): ReactNode => (
+          <Button size="small" onClick={(): void => { nav(`/homework?classId=${row.id}`); }}>
             {t('homework.title')}
           </Button>
         ),
@@ -128,7 +118,7 @@ export function ClassManagementPage() {
         title={t('classes.title')}
         extra={
           isTeacher && (
-            <Button type="primary" onClick={() => setCreateOpen(true)}>
+            <Button type="primary" onClick={(): void => setCreateOpen(true)}>
               {t('classes.create')}
             </Button>
           )
@@ -175,11 +165,11 @@ export function ClassManagementPage() {
       <Modal
         title={t('classes.createTitle')}
         open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        onOk={() => createForm.submit()}
+        onCancel={(): void => setCreateOpen(false)}
+        onOk={(): void => createForm.submit()}
         confirmLoading={createMut.isPending}
       >
-        <Form form={createForm} layout="vertical" onFinish={(v) => createMut.mutate(v)}>
+        <Form form={createForm} layout="vertical" onFinish={(v: { name: string; description?: string }): void => createMut.mutate(v)}>
           <Form.Item name="name" label={t('classes.name')} rules={[{ required: true, message: t('classes.nameRequired') }]}>
             <Input />
           </Form.Item>
@@ -194,7 +184,7 @@ export function ClassManagementPage() {
           classId={memberModal.classId}
           className={memberModal.className}
           isTeacher={isTeacher}
-          onClose={() => setMemberModal(null)}
+          onClose={(): void => setMemberModal(null)}
         />
       )}
     </>
@@ -211,44 +201,44 @@ function MemberListModal({
   className: string;
   isTeacher: boolean;
   onClose: () => void;
-}) {
+}): ReactNode {
   const { t } = useTranslation();
   const qc = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ['classes', classId, 'members'],
-    queryFn: () => api<MemberRow[]>(`/classes/${classId}/members`),
+    queryFn: (): Promise<ClassMemberResponse[]> => listClassMembers(classId),
   });
 
   const removeMut = useMutation({
-    mutationFn: (userId: string) =>
-      api(`/classes/${classId}/members/${userId}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    mutationFn: (userId: string): Promise<OkResponse> =>
+      removeClassMember(classId, userId),
+    onSuccess: (): void => {
       message.success(t('classes.removeSuccess'));
       qc.invalidateQueries({ queryKey: ['classes', classId, 'members'] });
       qc.invalidateQueries({ queryKey: ['classes'] });
     },
-    onError: (e: Error) => message.error(e.message),
+    onError: (e: Error): MessageType => message.error(e.message),
   });
 
   const columns: ColumnsType<MemberRow> = [
     { title: t('classes.colUsername'), dataIndex: 'username', key: 'username' },
-    { title: t('classes.colDisplayName'), dataIndex: 'displayName', key: 'displayName', render: (v: string | null) => v || '—' },
-    { title: t('classes.colJoinedAt'), dataIndex: 'joinedAt', key: 'joinedAt', render: (v: string) => new Date(v).toLocaleString() },
+    { title: t('classes.colDisplayName'), dataIndex: 'displayName', key: 'displayName', render: (v: string | null): string => v || '—' },
+    { title: t('classes.colJoinedAt'), dataIndex: 'joinedAt', key: 'joinedAt', render: (v: string): string => new Date(v).toLocaleString() },
     ...(isTeacher
       ? [
           {
             title: t('classes.colActions'),
             key: 'actions',
             width: 80,
-            render: (_: unknown, row: MemberRow) => (
+            render: (_: unknown, row: MemberRow): ReactNode => (
               <Button
                 danger
                 size="small"
-                onClick={() => {
+                onClick={(): void => {
                   Modal.confirm({
                     title: t('classes.removeConfirm'),
-                    onOk: () => removeMut.mutate(row.userId),
+                    onOk: (): void => removeMut.mutate(row.userId),
                   });
                 }}
               >

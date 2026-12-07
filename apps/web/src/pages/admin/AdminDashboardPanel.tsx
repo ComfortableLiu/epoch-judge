@@ -1,32 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { Spin } from 'antd';
-import { api } from '../../api/client';
+import type { ReactNode } from 'react';
+import { getPlatformStats } from '../../api/stats';
+import type { PlatformStatsResponse } from '@epoch-judge/shared';
 import { MetricCards } from './dashboard/MetricCards';
 import { SubmissionTrendChart } from './dashboard/SubmissionTrendChart';
 import { PopularProblemsTable } from './dashboard/PopularProblemsTable';
 import { LanguagePieChart } from './dashboard/LanguagePieChart';
 
-export interface PlatformStats {
-  dau: number;
-  totalSubmissions: number;
-  todaySubmissions: number;
-  avgJudgeLatencyMs: number;
-  onlineJudgeNodes: number;
-  submissionTrend: { date: string; count: number }[];
-  popularProblems: {
-    problemId: string;
-    number: number;
-    title: string;
-    submissionCount: number;
-  }[];
-  languageDistribution: { language: string; count: number }[];
-  updatedAt: string;
-}
+export type PlatformStats = PlatformStatsResponse;
 
-export function AdminDashboardPanel() {
+export function AdminDashboardPanel(): ReactNode | null {
   const { data, isLoading } = useQuery({
     queryKey: ['admin-stats'],
-    queryFn: () => api<PlatformStats>('/stats'),
+    queryFn: getPlatformStats,
     refetchInterval: 60_000, // refresh every minute
   });
 

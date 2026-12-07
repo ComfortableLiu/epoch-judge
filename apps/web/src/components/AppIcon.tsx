@@ -1,4 +1,4 @@
-import type { IconProps } from '@icon-park/react/lib/runtime';
+import type { ReactNode } from 'react';
 import { Home, BookOpen, Trophy, List, Setting, User, Login, Logout, People, Bookmark } from '@icon-park/react';
 
 const map = {
@@ -16,10 +16,17 @@ const map = {
 
 export type AppIconName = keyof typeof map;
 
+interface AppIconProps {
+  size?: number | string;
+  theme?: 'outline' | 'filled' | 'two-tone' | 'multi-color';
+  spin?: boolean;
+  fill?: string | string[];
+}
+
 export function AppIcon({
   name,
   ...props
-}: { name: AppIconName } & Partial<IconProps>) {
+}: AppIconProps & { name: AppIconName }): ReactNode {
   const Cmp = map[name];
   return <Cmp theme="outline" size="18" {...props} />;
 }

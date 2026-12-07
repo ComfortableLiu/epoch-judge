@@ -39,5 +39,5 @@ export function normalizeProblemTags(input: unknown): string[] {
 
 export function tagsFromDb(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((x): x is string => typeof x === 'string');
+  return raw.filter((x: unknown): x is string => typeof x === 'string');
 }

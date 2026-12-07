@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
+import type { JudgeNodeResponse, SystemConfigResponse } from '@epoch-judge/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Form, Input, Table, Tabs } from 'antd';
 import { appMessage } from '../lib/app-message';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { listJudgeNodes, listSystemConfig, setSystemConfig } from '../api/admin';
 import { AdminAnnouncementPanel } from './admin/AdminAnnouncementPanel';
 import { AdminContestPanel } from './admin/AdminContestPanel';
 import { AdminDashboardPanel } from './admin/AdminDashboardPanel';
@@ -12,7 +14,7 @@ import { AdminRejudgePanel } from './admin/AdminRejudgePanel';
 import { AdminUserPanel } from './admin/AdminUserPanel';
 import { ADMIN_TABS, parseAdminTab, type AdminTab } from './admin/admin-url';
 
-export function AdminPage() {
+export function AdminPage(): ReactNode {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,7 +22,7 @@ export function AdminPage() {
     hasProblemEdit: Boolean(searchParams.get('edit')),
   });
 
-  const setTab = (tab: AdminTab) => {
+  const setTab = (tab: AdminTab): void => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -37,26 +39,18 @@ export function AdminPage() {
 
   const nodes = useQuery({
     queryKey: ['judge-nodes'],
-    queryFn: () =>
-      api<
-        {
-          id: string;
-          name: string;
-          isOnline: boolean;
-          lastHeartbeat: string;
-          concurrency: number;
-        }[]
-      >('/admin/judge-nodes'),
+    queryFn: (): Promise<JudgeNodeResponse[]> =>
+      listJudgeNodes(),
   });
   const config = useQuery({
     queryKey: ['admin-config'],
-    queryFn: () => api<{ key: string; value: string }[]>('/admin/config'),
+    queryFn: listSystemConfig,
   });
 
   const saveConfig = useMutation({
-    mutationFn: (body: { key: string; value: string }) =>
-      api('/admin/config', { method: 'PUT', body: JSON.stringify(body) }),
-    onSuccess: () => {
+    mutationFn: (body: { key: string; value: string }): Promise<SystemConfigResponse> =>
+      setSystemConfig(body),
+    onSuccess: (): void => {
       appMessage.success(t('common.success'));
       void qc.invalidateQueries({ queryKey: ['admin-config'] });
     },
@@ -66,7 +60,7 @@ export function AdminPage() {
     <Card title={t('admin.title')}>
       <Tabs
         activeKey={activeTab}
-        onChange={(key) => setTab(parseAdminTab(key))}
+        onChange={(key: string): void => setTab(parseAdminTab(key))}
         items={ADMIN_TABS.map((key) => {
           const labels: Record<AdminTab, string> = {
             dashboard: t('admin.tabs.dashboard'),
@@ -101,7 +95,7 @@ export function AdminPage() {
                   {
                     title: t('admin.judgeNodes.online'),
                     dataIndex: 'isOnline',
-                    render: (v: boolean) => v ? t('common.yes') : t('common.no'),
+                    render: (v: boolean): string => v ? t('common.yes') : t('common.no'),
                   },
                   { title: t('admin.judgeNodes.concurrency'), dataIndex: 'concurrency' },
                   { title: t('admin.judgeNodes.heartbeat'), dataIndex: 'lastHeartbeat' },
@@ -110,7 +104,7 @@ export function AdminPage() {
             ) : (
               <Form
                 layout="vertical"
-                onFinish={(v) => saveConfig.mutate(v)}
+                onFinish={(v: { key: string; value: string }): void => saveConfig.mutate(v)}
                 initialValues={{
                   key: 'judge.global_max_inflight',
                   value:

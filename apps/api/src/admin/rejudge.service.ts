@@ -4,16 +4,22 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SubmissionStatus } from '@epoch-judge/db';
-import { isSubmissionTerminal } from '@epoch-judge/shared';
+import { Language, SubmissionStatus } from '@epoch-judge/db';
+import {
+  isSubmissionTerminal,
+  type RejudgeCandidateResponse,
+  type RejudgeExecuteResponse,
+  type RejudgePreviewResponse,
+  type RejudgeSkipResponse,
+} from '@epoch-judge/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { JudgeTaskService } from '../judge/judge-task.service';
 import type { RejudgeScope } from './rejudge.dto';
 
 type CandidateRow = {
   id: string;
-  status: string;
-  language: string;
+  status: SubmissionStatus;
+  language: Language;
   score: number | null;
   createdAt: Date;
   problemId: string;
@@ -36,18 +42,9 @@ const CANDIDATE_SELECT = {
   user: { select: { username: true, displayName: true } },
 } as const;
 
-export type RejudgeSkip = { submissionId: string; reason: string };
-
-export type RejudgePreviewResult = {
-  eligibleCount: number;
-  skipped: RejudgeSkip[];
-  sampleIds: string[];
-};
-
-export type RejudgeExecuteResult = {
-  queued: number;
-  skipped: RejudgeSkip[];
-};
+export type RejudgeSkip = RejudgeSkipResponse;
+export type RejudgePreviewResult = RejudgePreviewResponse;
+export type RejudgeExecuteResult = RejudgeExecuteResponse;
 
 @Injectable()
 export class RejudgeService {
@@ -66,14 +63,17 @@ export class RejudgeService {
     ids: string[],
     submissionIds?: string[],
     statuses?: string[],
-  ) {
+  ): Promise<RejudgeCandidateResponse[]> {
     const resolved = await this.resolveSubmissions(
       scope,
       ids,
       submissionIds,
       statuses,
     );
-    return resolved.rows;
+    return resolved.rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+    }));
   }
 
   async preview(
@@ -141,7 +141,7 @@ export class RejudgeService {
     ids: string[],
     submissionIds?: string[],
     statuses?: string[],
-  ) {
+  ): Promise<{ eligible: CandidateRow[]; skipped: RejudgeSkipResponse[] }> {
     const { rows } = await this.resolveSubmissions(
       scope,
       ids,
@@ -258,7 +258,7 @@ export class RejudgeService {
     return picked.length ? picked : terminal;
   }
 
-  private async rejudgeOne(submissionId: string) {
+  private async rejudgeOne(submissionId: string): Promise<void> {
     const sub = await this.prisma.client.submission.findUnique({
       where: { id: submissionId },
       select: { id: true, status: true },

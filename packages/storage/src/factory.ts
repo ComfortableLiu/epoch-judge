@@ -10,7 +10,7 @@ import type { StorageConfig, StorageProvider } from './types';
  */
 export function resolveLocalStorageRoot(
   localRoot?: string,
-  cwd = process.cwd(),
+  cwd: string = process.cwd(),
 ): string {
   const raw = localRoot ?? './data/testcases';
   if (isAbsolute(raw)) return resolve(raw);

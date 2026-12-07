@@ -1,3 +1,4 @@
+import type { DiscussionListResponse, OkResponse, ReplyListResponse } from '@epoch-judge/shared';
 import {
   Injectable,
   NotFoundException,
@@ -5,18 +6,41 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DiscussionType, Role } from '@epoch-judge/db';
+import { DiscussionType, Prisma, Role } from '@epoch-judge/db';
+import type {
+  DiscussionResponse,
+  ReplyResponse,
+  VoteResponse,
+} from '@epoch-judge/shared';
 import {
   CreateDiscussionDto,
   CreateReplyDto,
   ListDiscussionsDto,
 } from './discussions.dto';
 
+type DiscussionWithRelations = Prisma.DiscussionGetPayload<{
+  include: {
+    user: {
+      select: { id: true; username: true; displayName: true };
+    };
+    _count: { select: { replies: true; votes: true } };
+  };
+}>;
+
+type ReplyWithRelations = Prisma.DiscussionReplyGetPayload<{
+  include: {
+    user: {
+      select: { id: true; username: true; displayName: true };
+    };
+    _count: { select: { votes: true } };
+  };
+}>;
+
 @Injectable()
 export class DiscussionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(problemNumber: number, dto: CreateDiscussionDto, userId: string) {
+  async create(problemNumber: number, dto: CreateDiscussionDto, userId: string): Promise<DiscussionResponse> {
     const problem = await this.prisma.client.problem.findUnique({
       where: { number: problemNumber },
       select: { id: true },
@@ -40,7 +64,7 @@ export class DiscussionsService {
     return this.formatDiscussion(discussion);
   }
 
-  async listByProblem(problemNumber: number, dto: ListDiscussionsDto) {
+  async listByProblem(problemNumber: number, dto: ListDiscussionsDto): Promise<DiscussionListResponse> {
     const problem = await this.prisma.client.problem.findUnique({
       where: { number: problemNumber },
       select: { id: true },
@@ -81,7 +105,7 @@ export class DiscussionsService {
     };
   }
 
-  async getDetail(discussionId: string) {
+  async getDetail(discussionId: string): Promise<DiscussionResponse> {
     const discussion = await this.prisma.client.discussion.findUnique({
       where: { id: discussionId },
       include: {
@@ -98,7 +122,7 @@ export class DiscussionsService {
     discussionId: string,
     dto: CreateReplyDto,
     userId: string,
-  ) {
+  ): Promise<ReplyResponse> {
     const discussion = await this.prisma.client.discussion.findUnique({
       where: { id: discussionId },
       select: { id: true },
@@ -120,7 +144,7 @@ export class DiscussionsService {
     return this.formatReply(reply);
   }
 
-  async listReplies(discussionId: string, page = 1, limit = 20) {
+  async listReplies(discussionId: string, page: number = 1, limit: number = 20): Promise<ReplyListResponse> {
     const discussion = await this.prisma.client.discussion.findUnique({
       where: { id: discussionId },
       select: { id: true },
@@ -153,7 +177,11 @@ export class DiscussionsService {
     };
   }
 
-  async vote(discussionId: string | null, replyId: string | null, userId: string) {
+  async vote(
+    discussionId: string | null,
+    replyId: string | null,
+    userId: string,
+  ): Promise<VoteResponse> {
     if (!discussionId && !replyId) {
       throw new BadRequestException('Must provide discussionId or replyId');
     }
@@ -197,9 +225,11 @@ export class DiscussionsService {
       });
       return { voted: true };
     }
+
+    throw new BadRequestException('Must provide discussionId or replyId');
   }
 
-  async pin(discussionId: string) {
+  async pin(discussionId: string): Promise<DiscussionResponse> {
     const discussion = await this.prisma.client.discussion.findUnique({
       where: { id: discussionId },
       select: { id: true, isPinned: true },
@@ -218,7 +248,7 @@ export class DiscussionsService {
     return this.formatDiscussion(updated);
   }
 
-  async delete(discussionId: string) {
+  async delete(discussionId: string): Promise<OkResponse> {
     const discussion = await this.prisma.client.discussion.findUnique({
       where: { id: discussionId },
       select: { id: true },
@@ -226,10 +256,12 @@ export class DiscussionsService {
     if (!discussion) throw new NotFoundException('Discussion not found');
 
     await this.prisma.client.discussion.delete({ where: { id: discussionId } });
-    return { ok: true };
+    return { ok: true } as const;
   }
 
-  private formatDiscussion(discussion: any) {
+  private formatDiscussion(
+    discussion: DiscussionWithRelations,
+  ): DiscussionResponse {
     return {
       id: discussion.id,
       problemId: discussion.problemId,
@@ -241,12 +273,12 @@ export class DiscussionsService {
       createdAt: discussion.createdAt.toISOString(),
       updatedAt: discussion.updatedAt.toISOString(),
       user: discussion.user,
-      replyCount: discussion._count?.replies ?? 0,
-      voteCount: discussion._count?.votes ?? 0,
+      replyCount: discussion._count.replies,
+      voteCount: discussion._count.votes,
     };
   }
 
-  private formatReply(reply: any) {
+  private formatReply(reply: ReplyWithRelations): ReplyResponse {
     return {
       id: reply.id,
       discussionId: reply.discussionId,
@@ -255,7 +287,7 @@ export class DiscussionsService {
       createdAt: reply.createdAt.toISOString(),
       updatedAt: reply.updatedAt.toISOString(),
       user: reply.user,
-      voteCount: reply._count?.votes ?? 0,
+      voteCount: reply._count.votes,
     };
   }
 }

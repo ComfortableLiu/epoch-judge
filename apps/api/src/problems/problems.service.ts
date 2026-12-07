@@ -1,15 +1,18 @@
+import type { CreateProblemResponse, OkResponse, ProblemListItemResponse, ProblemMutationResponse, SubmitContextResponse, TestcaseDetailResponse, TestcaseSummaryResponse } from '@epoch-judge/shared';
 import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { ProblemTestcasesCacheService } from '../judge/problem-testcases-cache.service';
-import { ProblemVisibility, Role, SubmissionStatus } from '@epoch-judge/db';
+import { ProblemVisibility, Role, SubmissionStatus, type Problem, type ProblemTestcase } from '@epoch-judge/db';
 import {
   isSubmissionTerminal,
   normalizeProblemTags,
   ProblemTagsValidationError,
   tagsFromDb,
+  type ProblemDetailResponse,
+  type ProblemPassStatus,
 } from '@epoch-judge/shared';
 import { problemAssetKey, testcaseKey } from '@epoch-judge/storage';
 import {
@@ -45,7 +48,7 @@ export class ProblemsService {
   ) {}
 
   async list(
-    publicOnly = true,
+    publicOnly: boolean = true,
     user?: ProblemAccessUser,
     filters?: {
       keyword?: string;
@@ -53,7 +56,7 @@ export class ProblemsService {
       difficultyMin?: number;
       difficultyMax?: number;
     },
-  ) {
+  ): Promise<ProblemListItemResponse[]> {
     const isStaff = user && this.problemAccess.isStaff(user.role);
     const locked = await this.problemAccess.getLockedProblemIds();
     const lockedArr = [...locked];
@@ -133,10 +136,15 @@ export class ProblemsService {
     const withTags = problems.map((p) => ({
       ...p,
       tags: tagsFromDb(p.tags),
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
     }));
 
     if (!user?.id || !withTags.length) {
-      return withTags.map((p) => ({ ...p, passStatus: null as string | null }));
+      return withTags.map((p) => ({
+        ...p,
+        passStatus: null as ProblemPassStatus,
+      }));
     }
 
     const problemIds = withTags.map((p) => p.id);
@@ -167,11 +175,11 @@ export class ProblemsService {
 
     return withTags.map((p) => ({
       ...p,
-      passStatus: passByProblem.get(p.id) ?? 'NONE',
+      passStatus: (passByProblem.get(p.id) ?? 'NONE') as ProblemPassStatus,
     }));
   }
 
-  private applyTagsInput(tags?: string[]) {
+  private applyTagsInput(tags?: string[]): string[] | undefined {
     if (tags === undefined) return undefined;
     try {
       return normalizeProblemTags(tags);
@@ -182,7 +190,7 @@ export class ProblemsService {
     }
   }
 
-  async resolveByNumber(raw: string) {
+  async resolveByNumber(raw: string): Promise<Problem> {
     const number = parseEntityNumber(raw, 'Problem');
     const problem = await this.prisma.client.problem.findUnique({
       where: { number },
@@ -195,7 +203,7 @@ export class ProblemsService {
     numberParam: string,
     user?: ProblemAccessUser,
     context?: ProblemAccessContext,
-  ) {
+  ): Promise<ProblemDetailResponse> {
     const problem = await this.prisma.client.problem.findUnique({
       where: { number: parseEntityNumber(numberParam, 'Problem') },
       include: {
@@ -223,20 +231,19 @@ export class ProblemsService {
       timeLimitMs: problem.timeLimitMs,
       memoryLimitKb: problem.memoryLimitKb,
       tags: tagsFromDb(problem.tags),
-      testcases: isStaff
+      testcases: (isStaff
         ? problem.testcases
-        : problem.testcases
-            .filter((t) => t.isSample)
-            .map((t) => ({
-              id: t.id,
-              ordinal: t.ordinal,
-              isSample: t.isSample,
-              score: t.score,
-            })),
+        : problem.testcases.filter((t) => t.isSample)
+      ).map((t) => ({
+        id: t.id,
+        ordinal: t.ordinal,
+        isSample: t.isSample,
+        score: t.score,
+      })),
     };
   }
 
-  async create(dto: CreateProblemDto, createdById: string) {
+  async create(dto: CreateProblemDto, createdById: string): Promise<CreateProblemResponse> {
     const tags = this.applyTagsInput(dto.tags) ?? [];
     const row = await this.prisma.client.problem.create({
       data: {
@@ -277,7 +284,7 @@ export class ProblemsService {
     numberParam: string,
     user: ProblemAccessUser,
     contestRef?: string,
-  ) {
+  ): Promise<SubmitContextResponse> {
     const contestId = await this.resolveContestRef(contestRef);
     const problem = await this.prisma.client.problem.findUnique({
       where: { number: parseEntityNumber(numberParam, 'Problem') },
@@ -307,22 +314,37 @@ export class ProblemsService {
       number: problem.number,
       title: problem.title,
       ...options,
+      contest: options.contest ?? null,
     };
   }
 
-  async update(id: string, dto: UpdateProblemDto) {
+  async update(id: string, dto: UpdateProblemDto): Promise<ProblemMutationResponse> {
     const tags = this.applyTagsInput(dto.tags);
     const { tags: _omit, ...rest } = dto;
-    return this.prisma.client.problem.update({
+    const row = await this.prisma.client.problem.update({
       where: { id },
       data: {
         ...rest,
         ...(tags !== undefined ? { tags } : {}),
       },
     });
+    return {
+      id: row.id,
+      number: row.number,
+      title: row.title,
+      statement: row.statement,
+      difficulty: row.difficulty,
+      visibility: row.visibility,
+      timeLimitMs: row.timeLimitMs,
+      memoryLimitKb: row.memoryLimitKb,
+      tags: tagsFromDb(row.tags),
+      createdById: row.createdById,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
   }
 
-  async exportZip(problemId: string, includeTestdata: boolean) {
+  async exportZip(problemId: string, includeTestdata: boolean): Promise<{ buffer: Buffer; filename: string }> {
     const problem = await this.prisma.client.problem.findUnique({
       where: { id: problemId },
       include: {
@@ -384,7 +406,7 @@ export class ProblemsService {
     };
   }
 
-  private async ensureProblem(problemId: string) {
+  private async ensureProblem(problemId: string): Promise<Problem> {
     const problem = await this.prisma.client.problem.findUnique({
       where: { id: problemId },
     });
@@ -392,7 +414,7 @@ export class ProblemsService {
     return problem;
   }
 
-  private async ensureTestcase(problemId: string, testcaseId: string) {
+  private async ensureTestcase(problemId: string, testcaseId: string): Promise<ProblemTestcase> {
     const tc = await this.prisma.client.problemTestcase.findFirst({
       where: { id: testcaseId, problemId },
     });
@@ -400,7 +422,7 @@ export class ProblemsService {
     return tc;
   }
 
-  async listTestcases(problemId: string) {
+  async listTestcases(problemId: string): Promise<TestcaseSummaryResponse[]> {
     await this.ensureProblem(problemId);
     const rows = await this.prisma.client.problemTestcase.findMany({
       where: { problemId },
@@ -416,7 +438,7 @@ export class ProblemsService {
     }));
   }
 
-  async getTestcaseDetail(problemId: string, testcaseId: string) {
+  async getTestcaseDetail(problemId: string, testcaseId: string): Promise<TestcaseDetailResponse> {
     const tc = await this.ensureTestcase(problemId, testcaseId);
     const input = await this.storage.provider.read(tc.inputKey);
     const output = await this.storage.provider.read(tc.outputKey);
@@ -430,7 +452,7 @@ export class ProblemsService {
     };
   }
 
-  async createTestcase(problemId: string, dto: CreateTestcaseDto) {
+  async createTestcase(problemId: string, dto: CreateTestcaseDto): Promise<TestcaseSummaryResponse> {
     await this.ensureProblem(problemId);
     const max = await this.prisma.client.problemTestcase.aggregate({
       where: { problemId },
@@ -465,7 +487,7 @@ export class ProblemsService {
     problemId: string,
     testcaseId: string,
     dto: UpdateTestcaseDto,
-  ) {
+  ): Promise<TestcaseSummaryResponse> {
     const tc = await this.ensureTestcase(problemId, testcaseId);
     if (dto.ordinal !== undefined && dto.ordinal !== tc.ordinal) {
       const conflict = await this.prisma.client.problemTestcase.findFirst({
@@ -520,7 +542,7 @@ export class ProblemsService {
     };
   }
 
-  async deleteTestcase(problemId: string, testcaseId: string) {
+  async deleteTestcase(problemId: string, testcaseId: string): Promise<OkResponse> {
     const tc = await this.ensureTestcase(problemId, testcaseId);
     try {
       await this.storage.provider.delete(tc.inputKey);
@@ -534,7 +556,7 @@ export class ProblemsService {
     }
     await this.prisma.client.problemTestcase.delete({ where: { id: testcaseId } });
     this.testcasesCache.invalidate(problemId);
-    return { ok: true };
+    return { ok: true } as const;
   }
 
   async addTestcase(
@@ -544,7 +566,7 @@ export class ProblemsService {
     output: Buffer,
     score: number,
     isSample: boolean,
-  ) {
+  ): Promise<ProblemTestcase> {
     const id = crypto.randomUUID();
     const inputKey = testcaseKey(problemId, id, 'in');
     const outputKey = testcaseKey(problemId, id, 'out');
@@ -569,7 +591,7 @@ export class ProblemsService {
   async syncAssets(
     problemId: string,
     assets: { path: string; content: Buffer; mimeType: string }[],
-  ) {
+  ): Promise<void> {
     const existing = await this.prisma.client.problemAsset.findMany({
       where: { problemId },
     });
@@ -603,7 +625,7 @@ export class ProblemsService {
     assetPath: string,
     user?: ProblemAccessUser,
     context?: ProblemAccessContext,
-  ) {
+  ): Promise<{ content: Buffer; mimeType: string }> {
     const problem = await this.prisma.client.problem.findUnique({
       where: { number: parseEntityNumber(numberParam, 'Problem') },
       select: { id: true, visibility: true, createdById: true },
@@ -633,7 +655,7 @@ export class ProblemsService {
       assets?: { path: string; content: Buffer; mimeType: string }[];
     },
     createdById: string,
-  ) {
+  ): Promise<ProblemMutationResponse> {
     const visibility = manifest.visibility ?? ProblemVisibility.PRIVATE;
     const tags = manifest.tags ?? [];
     const base = {
@@ -675,10 +697,23 @@ export class ProblemsService {
 
     await this.syncAssets(problem.id, manifest.assets ?? []);
     this.testcasesCache.invalidate(problem.id);
-    return problem;
+    return {
+      id: problem.id,
+      number: problem.number,
+      title: problem.title,
+      statement: problem.statement,
+      difficulty: problem.difficulty,
+      visibility: problem.visibility,
+      timeLimitMs: problem.timeLimitMs,
+      memoryLimitKb: problem.memoryLimitKb,
+      tags: tagsFromDb(problem.tags),
+      createdById: problem.createdById,
+      createdAt: problem.createdAt.toISOString(),
+      updatedAt: problem.updatedAt.toISOString(),
+    };
   }
 
-  canEdit(role: Role) {
+  canEdit(role: Role): boolean {
     return role === Role.ADMIN || role === Role.PROBLEM_EDITOR;
   }
 }

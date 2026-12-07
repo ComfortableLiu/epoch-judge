@@ -12,7 +12,7 @@ function compareOutput(actual: string, expected: string): boolean {
   return normalizeOutput(actual) === normalizeOutput(expected);
 }
 
-async function writeSource(workDir: string, language: Language, source: string) {
+async function writeSource(workDir: string, language: Language, source: string): Promise<string> {
   const files: Record<string, string> = {
     [Language.JAVASCRIPT]: 'main.mjs',
     [Language.PYTHON]: 'main.py',

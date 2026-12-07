@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Card, Col, Row, Statistic } from 'antd';
 import {
   UserOutlined,
@@ -11,7 +12,7 @@ interface MetricCardsProps {
   stats: PlatformStats;
 }
 
-export function MetricCards({ stats }: MetricCardsProps) {
+export function MetricCards({ stats }: MetricCardsProps): ReactNode {
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24} sm={12} lg={6}>

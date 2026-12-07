@@ -6,7 +6,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { Role } from '@epoch-judge/db';
-import type { JwtPayload } from '@epoch-judge/shared';
+import type { AuthResponse, JwtPayload } from '@epoch-judge/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { t } from '../common/messages';
 import { LoginDto, RegisterDto } from './auth.dto';
@@ -21,7 +21,7 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async register(dto: RegisterDto, locale: string) {
+  async register(dto: RegisterDto, locale: string): Promise<AuthResponse> {
     const exists = await this.prisma.client.user.findUnique({
       where: { username: dto.username },
     });
@@ -54,7 +54,7 @@ export class AuthService {
     return this.tokensFor(user.id, user.username, user.role as Role, locale);
   }
 
-  async login(dto: LoginDto, locale: string) {
+  async login(dto: LoginDto, locale: string): Promise<AuthResponse> {
     const user = await this.prisma.client.user.findUnique({
       where: { username: dto.username },
     });
@@ -77,7 +77,7 @@ export class AuthService {
   }
 
   /** 用仍有效的签名（可已过期）换取新的 accessToken */
-  async refresh(authorization: string | undefined, locale: string) {
+  async refresh(authorization: string | undefined, locale: string): Promise<AuthResponse> {
     const token = authorization?.startsWith('Bearer ')
       ? authorization.slice(7).trim()
       : undefined;
@@ -128,7 +128,7 @@ export class AuthService {
     username: string,
     role: Role,
     _locale: string,
-  ) {
+  ): AuthResponse {
     const payload: JwtPayload = { sub, username, role: role as JwtPayload['role'] };
     return {
       accessToken: this.jwt.sign(payload),

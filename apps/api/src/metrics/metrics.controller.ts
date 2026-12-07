@@ -10,7 +10,7 @@ export class MetricsController {
   @Get()
   @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
   @ApiOperation({ summary: 'Prometheus metrics endpoint' })
-  async getMetrics() {
+  async getMetrics(): Promise<string> {
     return this.metrics.getMetrics();
   }
 }

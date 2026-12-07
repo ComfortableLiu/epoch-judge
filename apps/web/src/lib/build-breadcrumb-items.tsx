@@ -15,7 +15,7 @@ type RouteBuilder = (
 const ROUTES: { pattern: string; build: RouteBuilder }[] = [
   {
     pattern: '/problems/:number/submit',
-    build: (p, dynamic, t) => {
+    build: (p: Record<string, string | undefined>, dynamic: string | undefined, t: TFunction): BreadcrumbItem[] => {
       const num = p.number!;
       const problemLabel = dynamic ?? `#${num}`;
       return [
@@ -30,7 +30,7 @@ const ROUTES: { pattern: string; build: RouteBuilder }[] = [
   },
   {
     pattern: '/problems/:number',
-    build: (p, dynamic, t) => {
+    build: (p: Record<string, string | undefined>, dynamic: string | undefined, t: TFunction): BreadcrumbItem[] => {
       const num = p.number!;
       const label = dynamic ?? `#${num}`;
       return [
@@ -44,30 +44,30 @@ const ROUTES: { pattern: string; build: RouteBuilder }[] = [
   },
   {
     pattern: '/submissions/:number',
-    build: (p, dynamic, t) => [
+    build: (p: Record<string, string | undefined>, dynamic: string | undefined, t: TFunction): BreadcrumbItem[] => [
       { key: 'submissions', title: <Link to="/submissions">{t('nav.submissions')}</Link> },
       { key: 'submission', title: dynamic ?? `#${p.number}` },
     ],
   },
   {
     pattern: '/contests/:number',
-    build: (p, dynamic, t) => [
+    build: (p: Record<string, string | undefined>, dynamic: string | undefined, t: TFunction): BreadcrumbItem[] => [
       { key: 'contests', title: <Link to="/contests">{t('nav.contests')}</Link> },
       { key: 'contest', title: dynamic ?? `#${p.number}` },
     ],
   },
-  { pattern: '/problems', build: (_, __, t) => [{ key: 'problems', title: t('nav.problems') }] },
-  { pattern: '/contests', build: (_, __, t) => [{ key: 'contests', title: t('nav.contests') }] },
+  { pattern: '/problems', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'problems', title: t('nav.problems') }] },
+  { pattern: '/contests', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'contests', title: t('nav.contests') }] },
   {
     pattern: '/submissions',
-    build: (_, __, t) => [{ key: 'submissions', title: t('nav.submissions') }],
+    build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'submissions', title: t('nav.submissions') }],
   },
-  { pattern: '/settings', build: (_, __, t) => [{ key: 'settings', title: t('settings.title') }] },
-  { pattern: '/admin', build: (_, __, t) => [{ key: 'admin', title: t('nav.admin') }] },
-  { pattern: '/profile', build: (_, __, t) => [{ key: 'profile', title: t('nav.profile') }] },
-  { pattern: '/admin', build: (_, __, t) => [{ key: 'admin', title: t('nav.admin') }] },
-  { pattern: '/login', build: (_, __, t) => [{ key: 'login', title: t('nav.login') }] },
-  { pattern: '/register', build: (_, __, t) => [{ key: 'register', title: t('nav.register') }] },
+  { pattern: '/settings', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'settings', title: t('settings.title') }] },
+  { pattern: '/admin', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'admin', title: t('nav.admin') }] },
+  { pattern: '/profile', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'profile', title: t('nav.profile') }] },
+  { pattern: '/admin', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'admin', title: t('nav.admin') }] },
+  { pattern: '/login', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'login', title: t('nav.login') }] },
+  { pattern: '/register', build: (_: Record<string, string | undefined>, __: string | undefined, t: TFunction): BreadcrumbItem[] => [{ key: 'register', title: t('nav.register') }] },
 ];
 
 export function buildBreadcrumbItems(

@@ -7,7 +7,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -46,7 +53,14 @@
         },
         "responses": {
           "201": {
-            "description": "Account created successfully"
+            "description": "Account created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error"
@@ -80,8 +94,15 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Login successful, returns JWT tokens"
+          "201": {
+            "description": "Login successful, returns JWT tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Invalid credentials"
@@ -102,8 +123,15 @@
         "operationId": "AuthController_refresh",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": "Token refreshed successfully"
+          "201": {
+            "description": "Token refreshed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Invalid or expired refresh token"
@@ -120,13 +148,343 @@
         ]
       }
     },
+    "/classes": {
+      "post": {
+        "operationId": "ClassesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "班级创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "创建班级",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/classes/join": {
+      "post": {
+        "operationId": "ClassesController_join",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinClassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "加入成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinClassResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "邀请码无效"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "通过邀请码加入班级",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/classes/my": {
+      "get": {
+        "operationId": "ClassesController_myClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "班级列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyClassesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "获取我的班级列表",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/classes/{id}/members": {
+      "get": {
+        "operationId": "ClassesController_getMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "班级 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成员列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassMemberResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "班级不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "获取班级成员列表",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/classes/{id}/members/{userId}": {
+      "delete": {
+        "operationId": "ClassesController_removeMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "班级 ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "用户 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "移除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足"
+          },
+          "404": {
+            "description": "成员不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "移除班级成员",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/homework": {
+      "post": {
+        "operationId": "HomeworkController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHomeworkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "作业创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeworkCreateResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "创建作业",
+        "tags": [
+          "homework"
+        ]
+      },
+      "get": {
+        "description": "教师查看自己班级的作业，学生查看所在班级的作业",
+        "operationId": "HomeworkController_list",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "按班级筛选",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "作业列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeworkListItemResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "查询作业列表",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework/{id}/stats": {
+      "get": {
+        "description": "教师查看作业完成情况统计",
+        "operationId": "HomeworkController_getStats",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "作业 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "作业统计数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeworkStatsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足"
+          },
+          "404": {
+            "description": "作业不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "获取作业统计",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
     "/users/me": {
       "get": {
         "operationId": "UsersController_me",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -153,7 +511,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -182,7 +547,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -201,7 +573,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserStatsResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -242,7 +621,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolvedProblemsPageDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -261,7 +647,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -288,7 +684,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -326,7 +729,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -352,7 +762,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -380,7 +797,14 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -399,7 +823,14 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserImportResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -465,7 +896,17 @@
         ],
         "responses": {
           "200": {
-            "description": "List of problems"
+            "description": "List of problems",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemListItemResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "List problems",
@@ -488,7 +929,14 @@
         },
         "responses": {
           "201": {
-            "description": "Problem created"
+            "description": "Problem created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateProblemResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error"
@@ -531,7 +979,14 @@
         },
         "responses": {
           "201": {
-            "description": "Problems imported successfully"
+            "description": "Problems imported successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemMutationResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid ZIP format"
@@ -612,7 +1067,17 @@
         ],
         "responses": {
           "200": {
-            "description": "List of testcases"
+            "description": "List of testcases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestcaseSummaryResponseDto"
+                  }
+                }
+              }
+            }
           },
           "403": {
             "description": "Insufficient permissions"
@@ -653,7 +1118,14 @@
         },
         "responses": {
           "201": {
-            "description": "Testcase created"
+            "description": "Testcase created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestcaseSummaryResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error"
@@ -698,7 +1170,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Testcase detail including input/output"
+            "description": "Testcase detail including input/output",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestcaseDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Testcase not found"
@@ -748,7 +1227,14 @@
         },
         "responses": {
           "200": {
-            "description": "Testcase updated"
+            "description": "Testcase updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestcaseSummaryResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Testcase not found"
@@ -788,7 +1274,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Testcase deleted"
+            "description": "Testcase deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Testcase not found"
@@ -831,7 +1324,14 @@
         },
         "responses": {
           "200": {
-            "description": "Problem updated"
+            "description": "Problem updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemMutationResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Problem not found"
@@ -872,7 +1372,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Submission context"
+            "description": "Submission context",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitContextResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Problem not found"
@@ -956,7 +1463,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Problem detail"
+            "description": "Problem detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Problem not found"
@@ -965,6 +1479,51 @@
         "summary": "Get problem detail",
         "tags": [
           "problems"
+        ]
+      }
+    },
+    "/recommendations": {
+      "get": {
+        "description": "Returns personalized problem recommendations based on the user submission history. New users receive popular easy problems; experienced users get difficulty-graded and weak-tag recommendations.",
+        "operationId": "RecommendationsController_getRecommendations",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of recommendations to return",
+            "schema": {
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecommendedProblemResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get problem recommendations",
+        "tags": [
+          "recommendations"
         ]
       }
     },
@@ -985,7 +1544,14 @@
         },
         "responses": {
           "201": {
-            "description": "Submission accepted for judging"
+            "description": "Submission accepted for judging",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSubmissionResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error"
@@ -1040,7 +1606,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Paginated list of submissions"
+            "description": "Paginated list of submissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionListResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1085,7 +1658,7 @@
             "bearer": []
           }
         ],
-        "summary": "Stream submission judging progress (SSE)",
+        "summary": "Stream submission judging progress",
         "tags": [
           "submissions"
         ]
@@ -1107,7 +1680,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Submission detail with testcase results"
+            "description": "Submission detail with testcase results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionDetailResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Not authenticated"
@@ -1133,7 +1713,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "List of contests"
+            "description": "List of contests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContestListItemResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "List all public contests",
@@ -1158,7 +1748,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Contest detail"
+            "description": "Contest detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Contest not found"
@@ -1186,7 +1783,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Public scoreboard"
+            "description": "Public scoreboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContestScoreboardRowResponseDto"
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "Contest not found"
@@ -1214,7 +1821,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Full scoreboard with all participants"
+            "description": "Full scoreboard with all participants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContestScoreboardRowResponseDto"
+                  }
+                }
+              }
+            }
           },
           "403": {
             "description": "Admin access required"
@@ -1247,7 +1864,14 @@
         ],
         "responses": {
           "201": {
-            "description": "Registered successfully"
+            "description": "Registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestRegistrationResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Not authenticated"
@@ -1292,8 +1916,15 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Password verified"
+          "201": {
+            "description": "Password verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Invalid password"
@@ -1316,7 +1947,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "List of judge nodes with heartbeat info"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JudgeNodeResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1336,7 +1977,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "List of config key-value pairs"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemConfigResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1376,7 +2027,14 @@
         },
         "responses": {
           "200": {
-            "description": "Config entry created or updated"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemConfigResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1405,8 +2063,18 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "List of submissions matching the rejudge criteria"
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RejudgeCandidateResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1435,8 +2103,15 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Preview of affected submissions"
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejudgePreviewResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1466,8 +2141,15 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Rejudge initiated"
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejudgeExecuteResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1487,7 +2169,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "List of all contests including hidden"
+            "description": "List of all contests including hidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminContestListItemResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1515,7 +2207,14 @@
         },
         "responses": {
           "201": {
-            "description": "Contest created"
+            "description": "Contest created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContestDetailResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error"
@@ -1548,7 +2247,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Contest detail"
+            "description": "Contest detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContestDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Contest not found"
@@ -1589,7 +2295,14 @@
         },
         "responses": {
           "200": {
-            "description": "Contest updated"
+            "description": "Contest updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContestDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Contest not found"
@@ -1620,7 +2333,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Contest deleted"
+            "description": "Contest deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Contest not found"
@@ -1653,7 +2373,17 @@
         ],
         "responses": {
           "200": {
-            "description": "List of registrations"
+            "description": "List of registrations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContestRegistrationListItemResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1691,7 +2421,14 @@
         },
         "responses": {
           "201": {
-            "description": "Registration created or updated"
+            "description": "Registration created or updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestRegistrationResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1740,7 +2477,14 @@
         },
         "responses": {
           "200": {
-            "description": "Registration updated"
+            "description": "Registration updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestRegistrationResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1805,7 +2549,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementListResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1822,7 +2573,14 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncementResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1850,7 +2608,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncementResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1876,7 +2641,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1895,7 +2667,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncementResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1928,7 +2710,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscussionResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1986,7 +2775,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscussionListResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "List discussions for a problem",
@@ -2010,7 +2806,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscussionResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Get discussion detail",
@@ -2032,7 +2835,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2071,7 +2881,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2114,7 +2931,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyListResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "List replies for a discussion",
@@ -2148,7 +2972,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoteResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2177,7 +3008,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscussionResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2188,6 +3026,33 @@
         "summary": "Toggle pin on a discussion (admin only)",
         "tags": [
           "discussions"
+        ]
+      }
+    },
+    "/stats": {
+      "get": {
+        "operationId": "StatsController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformStatsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "获取平台统计数据（管理员）",
+        "tags": [
+          "Stats"
         ]
       }
     }
@@ -2258,6 +3123,53 @@
       }
     },
     "schemas": {
+      "HealthChecksResponseDto": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "redis": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          }
+        },
+        "required": [
+          "database",
+          "redis"
+        ]
+      },
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "checks": {
+            "$ref": "#/components/schemas/HealthChecksResponseDto"
+          },
+          "service": {
+            "type": "string",
+            "example": "epoch-judge-api"
+          }
+        },
+        "required": [
+          "status",
+          "checks",
+          "service"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -2276,6 +3188,45 @@
           "password"
         ]
       },
+      "AuthUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN",
+              "PROBLEM_EDITOR"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "role"
+        ]
+      },
+      "AuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUserResponseDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "user"
+        ]
+      },
       "LoginDto": {
         "type": "object",
         "properties": {
@@ -2289,6 +3240,541 @@
         "required": [
           "username",
           "password"
+        ]
+      },
+      "CreateClassDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "班级名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "班级描述"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ClassResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "teacherId": {
+            "type": "string"
+          },
+          "invitationCode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "teacherId",
+          "invitationCode",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "JoinClassDto": {
+        "type": "object",
+        "properties": {
+          "invitationCode": {
+            "type": "string",
+            "description": "邀请码"
+          }
+        },
+        "required": [
+          "invitationCode"
+        ]
+      },
+      "JoinClassResponseDto": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "name"
+        ]
+      },
+      "ClassSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "teacherId": {
+            "type": "string"
+          },
+          "invitationCode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "homeworkCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "teacherId",
+          "invitationCode",
+          "createdAt",
+          "updatedAt",
+          "memberCount",
+          "homeworkCount"
+        ]
+      },
+      "MyClassesResponseDto": {
+        "type": "object",
+        "properties": {
+          "taught": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassSummaryResponseDto"
+            }
+          },
+          "joined": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassSummaryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "taught",
+          "joined"
+        ]
+      },
+      "ClassMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "joinedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "displayName",
+          "joinedAt"
+        ]
+      },
+      "OkResponseDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "CreateHomeworkDto": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "description": "班级 ID"
+          },
+          "title": {
+            "type": "string",
+            "description": "作业标题"
+          },
+          "description": {
+            "type": "string",
+            "description": "作业描述"
+          },
+          "deadline": {
+            "type": "string",
+            "description": "截止时间（ISO 8601）"
+          },
+          "problemIds": {
+            "description": "题目 ID 列表",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "classId",
+          "title",
+          "deadline",
+          "problemIds"
+        ]
+      },
+      "HomeworkProblemAssignmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "homeworkId": {
+            "type": "string"
+          },
+          "problemId": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "homeworkId",
+          "problemId",
+          "ordinal"
+        ]
+      },
+      "HomeworkCreateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeworkProblemAssignmentResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "title",
+          "description",
+          "deadline",
+          "createdAt",
+          "updatedAt",
+          "problems"
+        ]
+      },
+      "HomeworkProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "completed"
+        ]
+      },
+      "HomeworkListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "problemCount": {
+            "type": "number"
+          },
+          "completedProblems": {
+            "type": "number",
+            "nullable": true
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeworkProblemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "deadline",
+          "createdAt",
+          "className",
+          "classId",
+          "problemCount",
+          "completedProblems",
+          "problems"
+        ]
+      },
+      "HomeworkNotSubmittedResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "displayName"
+        ]
+      },
+      "HomeworkStudentStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedProblems": {
+            "type": "number"
+          },
+          "totalProblems": {
+            "type": "number"
+          },
+          "completionRate": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "displayName",
+          "completedProblems",
+          "totalProblems",
+          "completionRate"
+        ]
+      },
+      "ProblemOptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title"
+        ]
+      },
+      "HomeworkStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "homeworkId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "totalProblems": {
+            "type": "number"
+          },
+          "totalMembers": {
+            "type": "number"
+          },
+          "totalSubmissions": {
+            "type": "number"
+          },
+          "avgCompletionRate": {
+            "type": "number"
+          },
+          "notSubmittedCount": {
+            "type": "number"
+          },
+          "notSubmitted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeworkNotSubmittedResponseDto"
+            }
+          },
+          "students": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeworkStudentStatsResponseDto"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemOptionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "homeworkId",
+          "title",
+          "deadline",
+          "className",
+          "totalProblems",
+          "totalMembers",
+          "totalSubmissions",
+          "avgCompletionRate",
+          "notSubmittedCount",
+          "notSubmitted",
+          "students",
+          "problems"
+        ]
+      },
+      "UserProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN",
+              "PROBLEM_EDITOR"
+            ]
+          },
+          "preferredLanguage": {
+            "type": "object",
+            "nullable": true
+          },
+          "preferredJudgeMode": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "email",
+          "displayName",
+          "role",
+          "preferredLanguage",
+          "preferredJudgeMode",
+          "createdAt"
         ]
       },
       "UpdateProfileDto": {
@@ -2308,7 +3794,10 @@
               "C",
               "CPP",
               "PYTHON",
-              "JAVA"
+              "JAVA",
+              "GO",
+              "RUST",
+              "KOTLIN"
             ]
           },
           "preferredJudgeMode": {
@@ -2333,6 +3822,196 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "UserStatsSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalSubmissions": {
+            "type": "number"
+          },
+          "solvedCount": {
+            "type": "number",
+            "description": "Distinct problems with at least one AC"
+          },
+          "attemptedCount": {
+            "type": "number",
+            "description": "Distinct problems with at least one terminal submission"
+          },
+          "passRatePercent": {
+            "type": "number",
+            "description": "solvedCount / attemptedCount × 100, 0 if no attempts"
+          }
+        },
+        "required": [
+          "totalSubmissions",
+          "solvedCount",
+          "attemptedCount",
+          "passRatePercent"
+        ]
+      },
+      "UserContestStatsItemDto": {
+        "type": "object",
+        "properties": {
+          "contestId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string"
+          },
+          "endAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "ended"
+            ]
+          },
+          "submissionCount": {
+            "type": "number"
+          },
+          "acceptedProblemCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "contestId",
+          "number",
+          "title",
+          "startAt",
+          "endAt",
+          "status",
+          "submissionCount",
+          "acceptedProblemCount"
+        ]
+      },
+      "UserStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/UserStatsSummaryDto"
+          },
+          "verdictBreakdown": {
+            "type": "object",
+            "description": "Terminal submission counts by status",
+            "example": {
+              "ACCEPTED": 5,
+              "WRONG_ANSWER": 10
+            }
+          },
+          "contests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserContestStatsItemDto"
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "verdictBreakdown",
+          "contests"
+        ]
+      },
+      "SolvedProblemItemDto": {
+        "type": "object",
+        "properties": {
+          "problemId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "firstAcceptedAt": {
+            "type": "string"
+          },
+          "contestNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "Contest number if AC was in a contest"
+          }
+        },
+        "required": [
+          "problemId",
+          "number",
+          "title",
+          "firstAcceptedAt",
+          "contestNumber"
+        ]
+      },
+      "SolvedProblemsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SolvedProblemItemDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "AdminUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN",
+              "PROBLEM_EDITOR"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "email",
+          "displayName",
+          "role",
+          "createdAt"
         ]
       },
       "AdminCreateUserDto": {
@@ -2388,6 +4067,263 @@
             "type": "string"
           }
         }
+      },
+      "ResetPasswordResponseDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "username"
+        ]
+      },
+      "UserImportRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "username",
+          "ok",
+          "error"
+        ]
+      },
+      "UserImportResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "success": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserImportRowResponseDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "failed",
+          "rows"
+        ]
+      },
+      "ProblemListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "number"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeLimitMs": {
+            "type": "number"
+          },
+          "memoryLimitKb": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "passStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "NONE",
+              null
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "difficulty",
+          "visibility",
+          "createdById",
+          "timeLimitMs",
+          "memoryLimitKb",
+          "tags",
+          "createdAt",
+          "updatedAt",
+          "passStatus"
+        ]
+      },
+      "ProblemMutationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "number"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "timeLimitMs": {
+            "type": "number"
+          },
+          "memoryLimitKb": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "statement",
+          "difficulty",
+          "visibility",
+          "timeLimitMs",
+          "memoryLimitKb",
+          "tags",
+          "createdById",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "TestcaseSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "isSample": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          },
+          "inputSize": {
+            "type": "number"
+          },
+          "outputSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "ordinal",
+          "isSample",
+          "score",
+          "inputSize",
+          "outputSize"
+        ]
+      },
+      "TestcaseDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "isSample": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          },
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ordinal",
+          "isSample",
+          "score",
+          "input",
+          "output"
+        ]
       },
       "CreateTestcaseDto": {
         "type": "object",
@@ -2470,6 +4406,32 @@
           "title"
         ]
       },
+      "CreateProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "tags"
+        ]
+      },
       "UpdateProblemDto": {
         "type": "object",
         "properties": {
@@ -2499,6 +4461,188 @@
           }
         }
       },
+      "SubmitContestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "judgeMode"
+        ]
+      },
+      "SubmitContextResponseDto": {
+        "type": "object",
+        "properties": {
+          "problemId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          },
+          "judgeModeLocked": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "contest": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubmitContestResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "problemId",
+          "number",
+          "title",
+          "judgeMode",
+          "judgeModeLocked",
+          "language",
+          "contest"
+        ]
+      },
+      "ProblemTestcaseResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "isSample": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "ordinal",
+          "isSample",
+          "score"
+        ]
+      },
+      "ProblemDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "number"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "timeLimitMs": {
+            "type": "number"
+          },
+          "memoryLimitKb": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "testcases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemTestcaseResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "statement",
+          "difficulty",
+          "visibility",
+          "timeLimitMs",
+          "memoryLimitKb",
+          "tags",
+          "testcases"
+        ]
+      },
+      "RecommendedProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "difficulty",
+          "tags",
+          "reason"
+        ]
+      },
       "CreateSubmissionDto": {
         "type": "object",
         "properties": {
@@ -2512,7 +4656,10 @@
               "C",
               "CPP",
               "PYTHON",
-              "JAVA"
+              "JAVA",
+              "GO",
+              "RUST",
+              "KOTLIN"
             ]
           },
           "judgeMode": {
@@ -2535,6 +4682,528 @@
           "sourceCode"
         ]
       },
+      "CreateSubmissionResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "status"
+        ]
+      },
+      "SubmissionProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title"
+        ]
+      },
+      "SubmissionUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "username",
+          "displayName"
+        ]
+      },
+      "SubmissionListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/SubmissionProblemResponseDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SubmissionUserResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "language",
+          "score",
+          "createdAt",
+          "problem",
+          "user"
+        ]
+      },
+      "SubmissionPaginationResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ]
+      },
+      "SubmissionListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionListItemResponseDto"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/SubmissionPaginationResponseDto"
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ]
+      },
+      "SubmissionTestcaseResponseDto": {
+        "type": "object",
+        "properties": {
+          "ordinal": {
+            "type": "number"
+          },
+          "isSample": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ordinal",
+          "isSample"
+        ]
+      },
+      "SubmissionTestcaseResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "timeMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryKb": {
+            "type": "number",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "testcaseId": {
+            "type": "string"
+          },
+          "testcase": {
+            "$ref": "#/components/schemas/SubmissionTestcaseResponseDto"
+          }
+        },
+        "required": [
+          "verdict",
+          "score",
+          "timeMs",
+          "memoryKb",
+          "message",
+          "testcaseId",
+          "testcase"
+        ]
+      },
+      "SubmissionDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "timeMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryKb": {
+            "type": "number",
+            "nullable": true
+          },
+          "maxTimeMs": {
+            "type": "number"
+          },
+          "maxMemoryKb": {
+            "type": "number"
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "isOwn": {
+            "type": "boolean"
+          },
+          "sourceCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/SubmissionProblemResponseDto"
+          },
+          "testcaseResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionTestcaseResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "score",
+          "timeMs",
+          "memoryKb",
+          "maxTimeMs",
+          "maxMemoryKb",
+          "judgeMode",
+          "language",
+          "isOwn",
+          "sourceCode",
+          "createdAt",
+          "problem",
+          "testcaseResults"
+        ]
+      },
+      "ContestListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          },
+          "startAt": {
+            "type": "string"
+          },
+          "endAt": {
+            "type": "string"
+          },
+          "freezeAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresPassword": {
+            "type": "boolean"
+          },
+          "problemCount": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "ended"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "visibility",
+          "judgeMode",
+          "startAt",
+          "endAt",
+          "freezeAt",
+          "requiresPassword",
+          "problemCount",
+          "status"
+        ]
+      },
+      "ContestProblemSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title"
+        ]
+      },
+      "ContestProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/ContestProblemSummaryResponseDto"
+          }
+        },
+        "required": [
+          "label",
+          "problem"
+        ]
+      },
+      "ContestDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          },
+          "startAt": {
+            "type": "string"
+          },
+          "endAt": {
+            "type": "string"
+          },
+          "freezeAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresPassword": {
+            "type": "boolean"
+          },
+          "accessGranted": {
+            "type": "boolean"
+          },
+          "accessDeniedReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "not_started",
+              "password",
+              null
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "running",
+              "ended"
+            ]
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "previewMode": {
+            "type": "boolean"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContestProblemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "description",
+          "visibility",
+          "judgeMode",
+          "startAt",
+          "endAt",
+          "freezeAt",
+          "requiresPassword",
+          "accessGranted",
+          "accessDeniedReason",
+          "status",
+          "canSubmit",
+          "previewMode",
+          "problems"
+        ]
+      },
+      "ContestScoreboardRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "isStarTeam": {
+            "type": "boolean"
+          },
+          "rank": {
+            "type": "number",
+            "nullable": true
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "solved": {
+            "type": "number",
+            "nullable": true
+          },
+          "penalty": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "displayName",
+          "isStarTeam",
+          "rank",
+          "score",
+          "solved",
+          "penalty"
+        ]
+      },
+      "ContestRegistrationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contestId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "passwordVerified": {
+            "type": "boolean"
+          },
+          "displayNameSnapshot": {
+            "type": "string"
+          },
+          "isStarTeam": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contestId",
+          "userId",
+          "passwordVerified",
+          "displayNameSnapshot",
+          "isStarTeam",
+          "createdAt"
+        ]
+      },
       "VerifyContestPasswordDto": {
         "type": "object",
         "properties": {
@@ -2544,6 +5213,57 @@
         },
         "required": [
           "password"
+        ]
+      },
+      "JudgeNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastHeartbeat": {
+            "type": "string"
+          },
+          "concurrency": {
+            "type": "number"
+          },
+          "isOnline": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host",
+          "lastHeartbeat",
+          "concurrency",
+          "isOnline"
+        ]
+      },
+      "SystemConfigResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "updatedAt"
         ]
       },
       "RejudgeRequestDto": {
@@ -2579,6 +5299,316 @@
         "required": [
           "scope",
           "ids"
+        ]
+      },
+      "RejudgeProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title"
+        ]
+      },
+      "RejudgeUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "username",
+          "displayName"
+        ]
+      },
+      "RejudgeCandidateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "problemId": {
+            "type": "string"
+          },
+          "contestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "problem": {
+            "$ref": "#/components/schemas/RejudgeProblemResponseDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/RejudgeUserResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "language",
+          "score",
+          "createdAt",
+          "problemId",
+          "contestId",
+          "problem",
+          "user"
+        ]
+      },
+      "RejudgeSkipResponseDto": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "submissionId",
+          "reason"
+        ]
+      },
+      "RejudgePreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "eligibleCount": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RejudgeSkipResponseDto"
+            }
+          },
+          "sampleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "eligibleCount",
+          "skipped",
+          "sampleIds"
+        ]
+      },
+      "RejudgeExecuteResponseDto": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RejudgeSkipResponseDto"
+            }
+          }
+        },
+        "required": [
+          "queued",
+          "skipped"
+        ]
+      },
+      "ContestCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "number"
+          },
+          "registrations": {
+            "type": "number"
+          },
+          "submissions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "problems",
+          "registrations",
+          "submissions"
+        ]
+      },
+      "AdminContestListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          },
+          "startAt": {
+            "type": "string"
+          },
+          "endAt": {
+            "type": "string"
+          },
+          "freezeAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "requiresPassword": {
+            "type": "boolean"
+          },
+          "_count": {
+            "$ref": "#/components/schemas/ContestCountsResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "visibility",
+          "judgeMode",
+          "startAt",
+          "endAt",
+          "freezeAt",
+          "createdAt",
+          "requiresPassword",
+          "_count"
+        ]
+      },
+      "AdminContestProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "problemId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "problemId",
+          "label",
+          "number",
+          "title"
+        ]
+      },
+      "AdminContestDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ]
+          },
+          "judgeMode": {
+            "type": "string",
+            "enum": [
+              "OI",
+              "ACM"
+            ]
+          },
+          "startAt": {
+            "type": "string"
+          },
+          "endAt": {
+            "type": "string"
+          },
+          "freezeAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresPassword": {
+            "type": "boolean"
+          },
+          "problemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminContestProblemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "description",
+          "visibility",
+          "judgeMode",
+          "startAt",
+          "endAt",
+          "freezeAt",
+          "requiresPassword",
+          "problemIds",
+          "problems"
         ]
       },
       "CreateContestDto": {
@@ -2679,6 +5709,46 @@
           }
         }
       },
+      "ContestRegistrationListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayNameSnapshot": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "isStarTeam": {
+            "type": "boolean"
+          },
+          "passwordVerified": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "currentDisplayName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "displayNameSnapshot",
+          "displayName",
+          "isStarTeam",
+          "passwordVerified",
+          "createdAt",
+          "currentDisplayName"
+        ]
+      },
       "AdminUpsertContestRegistrationDto": {
         "type": "object",
         "properties": {
@@ -2700,6 +5770,140 @@
             "type": "boolean"
           }
         }
+      },
+      "UserSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName"
+        ]
+      },
+      "AdminAnnouncementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "isPinned": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummaryResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "content",
+          "isPinned",
+          "startsAt",
+          "endsAt",
+          "createdAt",
+          "updatedAt",
+          "createdBy"
+        ]
+      },
+      "AnnouncementListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnnouncementResponseDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "AnnouncementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "isPinned": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "content",
+          "isPinned",
+          "startsAt",
+          "endsAt",
+          "createdAt"
+        ]
       },
       "CreateDiscussionDto": {
         "type": "object",
@@ -2724,6 +5928,91 @@
           "content"
         ]
       },
+      "DiscussionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "problemId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "QUESTION",
+              "SOLUTION"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "isPinned": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryResponseDto"
+          },
+          "replyCount": {
+            "type": "number"
+          },
+          "voteCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "problemId",
+          "userId",
+          "type",
+          "title",
+          "content",
+          "isPinned",
+          "createdAt",
+          "updatedAt",
+          "user",
+          "replyCount",
+          "voteCount"
+        ]
+      },
+      "DiscussionListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscussionResponseDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
       "CreateReplyDto": {
         "type": "object",
         "properties": {
@@ -2733,6 +6022,71 @@
         },
         "required": [
           "content"
+        ]
+      },
+      "ReplyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "discussionId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryResponseDto"
+          },
+          "voteCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "discussionId",
+          "userId",
+          "content",
+          "createdAt",
+          "updatedAt",
+          "user",
+          "voteCount"
+        ]
+      },
+      "ReplyListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplyResponseDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
         ]
       },
       "VoteDto": {
@@ -2745,6 +6099,122 @@
             "type": "string"
           }
         }
+      },
+      "VoteResponseDto": {
+        "type": "object",
+        "properties": {
+          "voted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "voted"
+        ]
+      },
+      "SubmissionTrendResponseDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "count"
+        ]
+      },
+      "PopularProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "problemId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "submissionCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "problemId",
+          "number",
+          "title",
+          "submissionCount"
+        ]
+      },
+      "LanguageDistributionResponseDto": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "language",
+          "count"
+        ]
+      },
+      "PlatformStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "dau": {
+            "type": "number"
+          },
+          "totalSubmissions": {
+            "type": "number"
+          },
+          "todaySubmissions": {
+            "type": "number"
+          },
+          "avgJudgeLatencyMs": {
+            "type": "number"
+          },
+          "onlineJudgeNodes": {
+            "type": "number"
+          },
+          "submissionTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionTrendResponseDto"
+            }
+          },
+          "popularProblems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PopularProblemResponseDto"
+            }
+          },
+          "languageDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanguageDistributionResponseDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dau",
+          "totalSubmissions",
+          "todaySubmissions",
+          "avgJudgeLatencyMs",
+          "onlineJudgeNodes",
+          "submissionTrend",
+          "popularProblems",
+          "languageDistribution",
+          "updatedAt"
+        ]
       }
     }
   }

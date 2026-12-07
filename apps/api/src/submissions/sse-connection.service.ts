@@ -32,7 +32,7 @@ export class SseConnectionService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  async onModuleInit() {
+  async onModuleInit(): Promise<void> {
     // Create a dedicated subscriber for eviction signals
     this.evictionSubscriber = this.redis.client.duplicate();
     await this.evictionSubscriber.subscribe(RedisKeys.sseEvict());
@@ -49,7 +49,7 @@ export class SseConnectionService implements OnModuleInit, OnModuleDestroy {
     this.logger.log(`SSE connection limit: ${this.maxConnections} per user (instance=${INSTANCE_ID})`);
   }
 
-  async onModuleDestroy() {
+  async onModuleDestroy(): Promise<void> {
     // Close all local connections
     for (const [userId, connMap] of this.connections) {
       for (const [connectionId, subscriber] of connMap) {
@@ -133,7 +133,7 @@ export class SseConnectionService implements OnModuleInit, OnModuleDestroy {
   /**
    * Handle a local eviction signal — close the connection on this instance.
    */
-  private handleLocalEviction(userId: string, connectionId: string) {
+  private handleLocalEviction(userId: string, connectionId: string): void {
     const connMap = this.connections.get(userId);
     if (!connMap) return;
     const subscriber = connMap.get(connectionId);

@@ -1,3 +1,4 @@
+import type { CreateSubmissionResponse, SubmissionDetailResponse, SubmissionListResponse } from '@epoch-judge/shared';
 import {
   BadRequestException,
   ForbiddenException,
@@ -8,6 +9,7 @@ import {
 import {
   JudgeMode,
   Language,
+  Submission,
   SubmissionStatus,
   TestcaseVerdict,
 } from '@epoch-judge/db';
@@ -39,7 +41,7 @@ export class SubmissionsService {
     user: { id: string; role: Role },
     dto: CreateSubmissionDto,
     locale: string,
-  ) {
+  ): Promise<CreateSubmissionResponse> {
     const userId = user.id;
     if (!SUPPORTED.has(dto.language)) {
       throw new BadRequestException('Unsupported language');
@@ -112,7 +114,7 @@ export class SubmissionsService {
     return { number: submission.number, status: submission.status };
   }
 
-  async resolveByNumber(raw: string) {
+  async resolveByNumber(raw: string): Promise<Submission> {
     const number = parseEntityNumber(raw, 'Submission');
     const sub = await this.prisma.client.submission.findUnique({
       where: { number },
@@ -124,9 +126,9 @@ export class SubmissionsService {
   async listForUser(
     userId: string,
     problemId?: string,
-    page = 1,
-    limit = 20,
-  ) {
+    page: number = 1,
+    limit: number = 20,
+  ): Promise<SubmissionListResponse> {
     const skip = (page - 1) * limit;
 
     const [data, total] = await Promise.all([
@@ -152,7 +154,10 @@ export class SubmissionsService {
     ]);
 
     return {
-      data,
+      data: data.map((submission) => ({
+        ...submission,
+        createdAt: submission.createdAt.toISOString(),
+      })),
       pagination: {
         total,
         page,
@@ -162,7 +167,7 @@ export class SubmissionsService {
     };
   }
 
-  async getDetailByNumber(numberParam: string, userId?: string) {
+  async getDetailByNumber(numberParam: string, userId?: string): Promise<SubmissionDetailResponse> {
     const sub = await this.prisma.client.submission.findUnique({
       where: { number: parseEntityNumber(numberParam, 'Submission') },
       include: {
@@ -198,8 +203,8 @@ export class SubmissionsService {
       judgeMode: sub.judgeMode,
       language: sub.language,
       isOwn,
-      sourceCode: isOwn ? sub.sourceCode : undefined,
-      createdAt: sub.createdAt,
+      sourceCode: isOwn ? sub.sourceCode : null,
+      createdAt: sub.createdAt.toISOString(),
       problem: sub.problem,
       testcaseResults: sub.testcaseResults.map((r) => ({
         verdict: r.verdict,
@@ -213,7 +218,7 @@ export class SubmissionsService {
     };
   }
 
-  streamChannel() {
+  streamChannel(): string {
     return RedisKeys.judgeEvents();
   }
 }

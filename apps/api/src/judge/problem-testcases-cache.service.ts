@@ -88,7 +88,7 @@ export class ProblemTestcasesCacheService {
   /**
    * Get cache statistics.
    */
-  getStats() {
+  getStats(): { size: number; maxSize: number; hitCount: number } {
     return {
       size: this.cache.size,
       maxSize: this.cache.max,

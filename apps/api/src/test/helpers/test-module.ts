@@ -2,16 +2,23 @@
  * Test module helper for creating NestJS testing modules with mocked PrismaService.
  */
 
+import type {
+  DynamicModule,
+  ForwardReference,
+  InjectionToken,
+  Provider,
+  Type,
+} from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { createMockPrisma, type MockPrisma } from './mock-prisma';
 
 export interface CreateTestModuleOptions {
-  providers?: any[];
-  imports?: any[];
+  providers?: Provider[];
+  imports?: Array<Type<unknown> | DynamicModule | ForwardReference>;
   overrides?: {
-    provide: any;
-    useValue: any;
+    provide: InjectionToken;
+    useValue: unknown;
   }[];
 }
 

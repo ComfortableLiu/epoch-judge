@@ -1,43 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Input, List, Modal, Table, Tag, Typography } from 'antd';
 import { appMessage } from '../lib/app-message';
-import { useState } from 'react';
+import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api, getToken } from '../api/client';
+import { getToken } from '../api/client';
+import { getContestDetail, getContestScoreboard, verifyContestPassword } from '../api/contests';
+import type {
+  ContestDetailResponse,
+  ContestProblemResponse,
+  ContestScoreboardRowResponse,
+  OkResponse,
+} from '@epoch-judge/shared';
 import { formatEntityId } from '../lib/format-entity-id';
 import { formatContestTitle } from '../lib/format-contest-title';
 import { useBreadcrumbLabel } from '../contexts/BreadcrumbContext';
 
-type ContestDetail = {
-  id: string;
-  number: number;
-  title: string;
-  description: string;
-  judgeMode: string;
-  startAt: string;
-  endAt: string;
-  freezeAt: string | null;
-  requiresPassword?: boolean;
-  accessGranted?: boolean;
-  accessDeniedReason?: 'not_started' | 'password' | null;
-  status?: 'upcoming' | 'running' | 'ended';
-  canSubmit?: boolean;
-  previewMode?: boolean;
-  problems: { label: string; problem: { number: number; title: string } }[];
-};
+type ContestDetail = ContestDetailResponse;
 
-type ScoreboardRow = {
-  userId: string;
-  displayName: string;
-  isStarTeam: boolean;
-  rank: number | null;
-  score?: number;
-  solved?: number;
-  penalty?: number;
-};
+type ScoreboardRow = ContestScoreboardRowResponse;
 
-export function ContestDetailPage() {
+export function ContestDetailPage(): ReactNode {
   const { number } = useParams();
   const { t } = useTranslation();
   const loggedIn = Boolean(getToken());
@@ -47,7 +30,7 @@ export function ContestDetailPage() {
 
   const { data: contest, isLoading, refetch } = useQuery({
     queryKey: ['contest', number],
-    queryFn: () => api<ContestDetail>(`/contests/${number}`),
+    queryFn: (): Promise<ContestDetailResponse> => getContestDetail(number!),
     enabled: Boolean(number),
   });
 
@@ -58,24 +41,21 @@ export function ContestDetailPage() {
   const canSubmit = Boolean(contest?.canSubmit);
 
   const verifyPassword = useMutation({
-    mutationFn: () =>
-      api(`/contests/${number}/verify-password`, {
-        method: 'POST',
-        body: JSON.stringify({ password }),
-      }),
-    onSuccess: () => {
+    mutationFn: (): Promise<OkResponse> =>
+      verifyContestPassword(number!, password),
+    onSuccess: (): void => {
       appMessage.success(t('contests.passwordVerified'));
       setPwdOpen(false);
       setPassword('');
       void refetch();
       void qc.invalidateQueries({ queryKey: ['contest', number] });
     },
-    onError: (e: Error) => appMessage.error(e.message),
+    onError: (e: Error): unknown => appMessage.error(e.message),
   });
 
   const { data: scoreboard } = useQuery({
     queryKey: ['contest-scoreboard', number],
-    queryFn: () => api<ScoreboardRow[]>(`/contests/${number}/scoreboard`),
+    queryFn: (): Promise<ContestScoreboardRowResponse[]> => getContestScoreboard(number!),
     enabled: Boolean(number) && accessGranted,
     refetchInterval: 10000,
   });
@@ -120,7 +100,7 @@ export function ContestDetailPage() {
         <Card style={{ marginBottom: 16 }}>
           <Typography.Paragraph>{t('contests.passwordBlocked')}</Typography.Paragraph>
           {loggedIn ? (
-            <Button type="primary" onClick={() => setPwdOpen(true)}>
+            <Button type="primary" onClick={(): void => setPwdOpen(true)}>
               {t('contests.enterPassword')}
             </Button>
           ) : (
@@ -132,14 +112,14 @@ export function ContestDetailPage() {
       <Modal
         title={t('contests.contestPassword')}
         open={pwdOpen}
-        onCancel={() => setPwdOpen(false)}
-        onOk={() => verifyPassword.mutate()}
+        onCancel={(): void => setPwdOpen(false)}
+        onOk={(): void => verifyPassword.mutate()}
         confirmLoading={verifyPassword.isPending}
         okText={t('common.confirm')}
       >
         <Input.Password
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>): void => setPassword(e.target.value)}
           placeholder={t('contests.enterPasswordPlaceholder')}
           autoComplete="current-password"
         />
@@ -179,7 +159,7 @@ export function ContestDetailPage() {
           <Card title={t('nav.problems')} style={{ marginTop: 16 }}>
             <List
               dataSource={contest?.problems ?? []}
-              renderItem={(p) => (
+              renderItem={(p: ContestProblemResponse): ReactNode => (
                 <List.Item>
                   <Tag>{p.label}</Tag>
                   <Tag style={{ marginRight: 4 }}>{formatEntityId(p.problem.number)}</Tag>

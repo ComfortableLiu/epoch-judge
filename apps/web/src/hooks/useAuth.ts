@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { getToken, decodeTokenPayload } from '../api/auth-session';
 
-export function useAuth() {
+export function useAuth(): {
+  user: { id: string; role: string } | null;
+  isAuthenticated: boolean;
+} {
   const token = getToken();
   const payload = useMemo(() => (token ? decodeTokenPayload(token) : null), [token]);
 
